@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Редактор скинов — Minecraft Web</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a1a;color:#e8e8e8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  height:100vh;overflow:hidden;display:flex;flex-direction:column}
+header{background:#202020;border-bottom:1px solid #333;padding:8px 16px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:17px;color:#8ee06a;font-weight:800}
+.toolbar{display:flex;gap:4px}
+.tool{width:38px;height:38px;background:#2a2a2a;border:2px solid #3a3a3a;border-radius:5px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .12s;user-select:none}
+.tool:hover{background:#333;border-color:#555}
+.tool.active{background:#3a6a2a;border-color:#8ee06a;box-shadow:0 0 8px rgba(142,224,106,.4)}
+.tool svg{width:18px;height:18px;fill:#bbb}
+.tool.active svg{fill:#fff}
+.preset-row{margin-left:auto;display:flex;gap:4px}
+.preset{background:#2a2a3a;color:#bbb;border:1px solid #3a3a4a;border-radius:3px;
+  padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.preset:hover{background:#3a3a4a;color:#fff}
+main{flex:1;display:flex;overflow:hidden;min-height:0}
+#left{flex:1;display:flex;flex-direction:column;align-items:center;
+  padding:14px;gap:10px;overflow-y:auto;min-width:0}
+#right{flex:1;display:flex;align-items:center;justify-content:center;
+  padding:14px;min-width:0;position:relative}
+.canvas-wrap{background:#222;padding:6px;border-radius:6px;border:2px solid #333;
+  box-shadow:0 4px 20px rgba(0,0,0,.4)}
+#editor{display:block;image-rendering:pixelated;cursor:crosshair;
+  background:#3a3a3a;touch-action:none}
+#editor.mode-fill{cursor:cell}
+#editor.mode-pick{cursor:copy}
+#preview{width:100%;height:100%;max-width:560px;max-height:560px;display:block;
+  cursor:grab;touch-action:none}
+#preview:active{cursor:grabbing}
+.zoom-row{display:flex;gap:10px;align-items:center;font-size:12px;color:#999;flex-wrap:wrap;justify-content:center}
+.zoom-row input[type=range]{width:120px}
+.zoom-row label{display:flex;align-items:center;gap:4px;cursor:pointer}
+
+/* Палитра и цветовой редактор */
+.palette-box{background:#202020;border:1px solid #333;border-radius:6px;padding:10px;
+  width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px}
+.palette-label{font-size:11px;color:#888;font-weight:700;letter-spacing:.5px}
+.palette{display:flex;flex-wrap:wrap;gap:3px}
+.swatch{width:22px;height:22px;cursor:pointer;border:2px solid #444;border-radius:3px;
+  transition:transform .1s,border-color .1s}
+.swatch:hover{border-color:#aaa;transform:scale(1.12)}
+.swatch.active{border-color:#fff;box-shadow:0 0 6px rgba(255,255,255,.6)}
+.recent-row{display:flex;gap:3px;flex-wrap:wrap;min-height:26px}
+
+.color-editor{display:flex;gap:12px;align-items:flex-start;
+  background:#202020;border:1px solid #333;border-radius:6px;padding:10px;
+  width:100%;max-width:520px}
+.color-big{width:70px;height:70px;border-radius:6px;border:2px solid #fff;
+  box-shadow:0 0 12px rgba(0,0,0,.6);flex-shrink:0;position:relative}
+.color-big::after{content:'';position:absolute;inset:0;border-radius:4px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+.color-controls{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.hex-row{display:flex;gap:6px;align-items:center}
+.hex-input{background:#2a2a2a;color:#fff;border:1px solid #444;border-radius:3px;
+  padding:5px 8px;font-family:monospace;font-size:13px;width:82px;text-transform:lowercase}
+.hex-input:focus{outline:none;border-color:#8ee06a}
+.rgb-slider{display:flex;align-items:center;gap:6px;font-size:11px}
+.rgb-slider label{width:12px;font-weight:800;text-align:center}
+.rgb-slider input[type=range]{flex:1;min-width:100px;height:12px}
+.rgb-slider .val{width:34px;text-align:right;font-family:monospace;color:#888}
+#r-slider{background:linear-gradient(to right,#000,#f00)}
+#g-slider{background:linear-gradient(to right,#000,#0f0)}
+#b-slider{background:linear-gradient(to right,#000,#00f)}
+
+.file-actions{display:flex;gap:6px;flex-wrap:wrap}
+button.action{background:#3a6a2a;color:#fff;border:2px solid #5a8c3a;
+  border-radius:4px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;
+  font-family:inherit}
+button.action:hover{background:#4a7a3a}
+button.action.danger{background:#6a2a2a;border-color:#8c3a3a}
+button.action.danger:hover{background:#7a3a3a}
+label.file-btn{display:inline-block;padding:6px 12px;background:#3a4a6a;
+  border:2px solid #5a6a8c;border-radius:4px;cursor:pointer;font-weight:700;
+  font-size:13px;color:#fff;font-family:inherit}
+label.file-btn:hover{background:#4a5a7a}
+input[type=file]{display:none}
+.info{font-size:11px;color:#666;line-height:1.5;text-align:center;max-width:520px}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.85);color:#fff;padding:8px 18px;border-radius:6px;
+  font-size:13px;z-index:100;opacity:0;transition:opacity .25s;pointer-events:none;
+  border:1px solid rgba(142,224,106,.3)}
+#toast.show{opacity:1}
+#undo-stack{font-size:11px;color:#666;font-family:monospace}
+@media (max-width:850px){
+  main{flex-direction:column}
+  #right{order:-1;flex:none;height:45vh}
+  #editor{width:min(400px,88vw);height:min(400px,88vw)}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 Редактор скинов</h1>
+  <div class="toolbar">
+    <div class="tool active" data-tool="pencil" title="Карандаш (B)">
+      <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+    </div>
+    <div class="tool" data-tool="eraser" title="Ластик (E)">
+      <svg viewBox="0 0 24 24"><path d="M16.24 3.56l4.2 4.2-12.02 12.02H4.22v-4.2L16.24 3.56m0-2.83c-.77 0-1.54.29-2.12.88L2.1 13.63c-.59.59-.88 1.36-.88 2.13v4.24c0 1.66 1.34 3 3 3h4.24c.77 0 1.54-.29 2.13-.88L22.61 10.1c1.17-1.17 1.17-3.07 0-4.24l-4.24-4.24c-.59-.59-1.36-.88-2.13-.88z"/></svg>
+    </div>
+    <div class="tool" data-tool="fill" title="Заливка (G)">
+      <svg viewBox="0 0 24 24"><path d="M16.56 8.94L7.62 0 6.21 1.41l2.38 2.38-5.15 5.15c-.59.59-.59 1.54 0 2.12l5.5 5.5c.29.29.68.44 1.06.44s.77-.15 1.06-.44l5.5-5.5c.59-.58.59-1.53 0-2.12zM5.21 10L10 5.21 14.79 10H5.21zM19 11.5s-2 2.17-2 3.5c0 1.1.9 2 2 2s2-.9 2-2c0-1.33-2-3.5-2-3.5z"/></svg>
+    </div>
+    <div class="tool" data-tool="pick" title="Пипетка (I)">
+      <svg viewBox="0 0 24 24"><path d="M20.71 5.63l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12c.4-.4.4-1.03.01-1.42zM6.92 19L5 17.08l8.06-8.06 1.92 1.92L6.92 19z"/></svg>
+    </div>
+    <div class="tool" id="tool-mirror" title="Зеркало (M)">
+      <svg viewBox="0 0 24 24"><path d="M15 21h2v-2h-2v2zm4-12h2V7h-2v2zM3 5v14c0 1.1.9 2 2 2h4v-2H5V5h4V3H5c-1.1 0-2 .9-2 2zm16-2v2h2c0-1.1-.9-2-2-2zm-8 20h2V1h-2v22zm8-6h2v-2h-2v2zM15 5h2V3h-2v2zm4 8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2z"/></svg>
+    </div>
+    <div class="tool" data-action="undo" title="Отменить (Ctrl+Z)">
+      <svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+    </div>
+    <div class="tool" data-action="redo" title="Повторить (Ctrl+Y)">
+      <svg viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>
+    </div>
+  </div>
+  <div class="preset-row">
+    <button class="preset" data-preset="blank">Пусто</button>
+    <button class="preset" data-preset="guide">Шаблон</button>
+    <button class="preset" data-preset="steve">Steve</button>
+  </div>
+</header>
+
+<main>
+  <div id="left">
+    <div class="canvas-wrap">
+      <canvas id="editor" width="64" height="64" style="width:512px;height:512px"></canvas>
+    </div>
+    <div class="zoom-row">
+      <label>Масштаб 2D:</label>
+      <input type="range" id="zoom" min="256" max="768" value="512" step="32">
+      <span id="zoom-val">512px</span>
+      <label><input type="checkbox" id="show-grid" checked> Сетка</label>
+      <label><input type="checkbox" id="show-guides" checked> Области</label>
+      <span id="undo-stack"></span>
+    </div>
+    <div class="palette-box">
+      <div class="palette-label">ПАЛИТРА</div>
+      <div class="palette" id="palette"></div>
+      <div class="palette-label">НЕДАВНИЕ</div>
+      <div class="recent-row" id="recent"></div>
+    </div>
+    <div class="color-editor">
+      <div class="color-big" id="color-big"></div>
+      <div class="color-controls">
+        <div class="hex-row">
+          <input type="text" id="hex-input" value="#5ea03c" maxlength="7" class="hex-input" spellcheck="false">
+          <div class="file-actions">
+            <label class="file-btn" for="file-input">📁 Загрузить</label>
+            <input type="file" id="file-input" accept="image/png">
+            <button class="action" id="save">💾 Скачать PNG</button>
+          </div>
+        </div>
+        <div class="rgb-slider"><label style="color:#ff5a5a">R</label>
+          <input type="range" id="r-slider" min="0" max="255" value="94">
+          <span class="val" id="r-val">94</span></div>
+        <div class="rgb-slider"><label style="color:#5aff5a">G</label>
+          <input type="range" id="g-slider" min="0" max="255" value="160">
+          <span class="val" id="g-val">160</span></div>
+        <div class="rgb-slider"><label style="color:#5a9aff">B</label>
+          <input type="range" id="b-slider" min="0" max="255" value="60">
+          <span class="val" id="b-val">60</span></div>
+      </div>
+    </div>
+    <div class="info">
+      <b>ЛКМ</b> на 2D — рисовать · <b>ПКМ</b> на 3D — вращать модель · <b>Колесо</b> на 3D — зум<br>
+      Клавиши: B — карандаш, E — ластик, G — заливка, I — пипетка, M — зеркало, Ctrl+Z/Y — отмена/повтор
+    </div>
+  </div>
+  <div id="right">
+    <canvas id="preview"></canvas>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.161.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* =========================================================
+   1. СОСТОЯНИЕ + два канваса (data — чистый, editor — с overlay)
+   ========================================================= */
+const state = {
+  tool: 'pencil',
+  color: '#5ea03c',
+  mirror: false,
+  history: [],
+  historyIndex: -1,
+  maxHistory: 40,
+  recent: [],
+};
+try { state.recent = JSON.parse(localStorage.getItem('mc_skin_recent')||'[]').slice(0,16); } catch(e){}
+
+// dataCanvas — ЧИСТЫЕ данные скина (без сетки/областей)
+const dataCanvas = document.createElement('canvas');
+dataCanvas.width = dataCanvas.height = 64;
+const dataCtx = dataCanvas.getContext('2d');
+dataCtx.imageSmoothingEnabled = false;
+
+// editor — видимый канвас (data + overlay)
+const editor = document.getElementById('editor');
+const ctx = editor.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+/* =========================================================
+   2. OVERLAY + перерисовка
+   ========================================================= */
+function redrawAll() {
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.drawImage(dataCanvas, 0, 0);
+  if (document.getElementById('show-grid').checked) {
+    ctx.strokeStyle = 'rgba(255,255,255,.10)';
+    ctx.lineWidth = 0.3;
+    for (let i = 8; i < 64; i += 8) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 64); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(64, i); ctx.stroke();
+    }
+  }
+  if (document.getElementById('show-guides').checked) {
+    ctx.strokeStyle = 'rgba(142,224,106,.55)';
+    ctx.lineWidth = 0.5;
+    const regions = [
+      [0,0,32,16],[0,16,16,32],[16,16,40,32],[40,16,56,32],
+      [16,48,32,64],[32,48,48,64]
+    ];
+    regions.forEach(([x0,y0,x1,y1]) => {
+      ctx.strokeRect(x0+0.25, y0+0.25, x1-x0-0.5, y1-y0-0.5);
+    });
+  }
+}
+
+/* =========================================================
+   3. ИСТОРИЯ (undo/redo) — хранит dataCanvas
+   ========================================================= */
+function saveHistory() {
+  state.history = state.history.slice(0, state.historyIndex + 1);
+  state.history.push(dataCanvas.toDataURL('image/png'));
+  if (state.history.length > state.maxHistory) state.history.shift();
+  state.historyIndex = state.history.length - 1;
+  updateUndoCounter();
+}
+function updateUndoCounter() {
+  document.getElementById('undo-stack').textContent =
+    `[${state.historyIndex+1}/${state.history.length}]`;
+}
+function restoreFromHistory() {
+  const url = state.history[state.historyIndex];
+  if (!url) return;
+  const img = new Image();
+  img.onload = () => {
+    dataCtx.clearRect(0, 0, 64, 64);
+    dataCtx.drawImage(img, 0, 0, 64, 64);
+    redrawAll();
+    updatePreview();
+    updateUndoCounter();
+  };
+  img.src = url;
+}
+function undo() { if (state.historyIndex > 0) { state.historyIndex--; restoreFromHistory(); } }
+function redo() { if (state.historyIndex < state.history.length - 1) { state.historyIndex++; restoreFromHistory(); } }
+
+/* =========================================================
+   4. ИНСТРУМЕНТЫ
+   ========================================================= */
+function setTool(t) {
+  if (t === 'mirror') {
+    state.mirror = !state.mirror;
+    document.getElementById('tool-mirror').classList.toggle('active', state.mirror);
+    showToast(state.mirror ? 'Зеркало ВКЛ' : 'Зеркало ВЫКЛ');
+    return;
+  }
+  state.tool = t;
+  document.querySelectorAll('.tool[data-tool]').forEach(el => {
+    el.classList.toggle('active', el.dataset.tool === t);
+  });
+  editor.className = t === 'fill' ? 'mode-fill' : t === 'pick' ? 'mode-pick' : '';
+}
+document.querySelectorAll('.tool[data-tool]').forEach(el => {
+  el.onclick = () => setTool(el.dataset.tool);
+});
+document.querySelectorAll('.tool[data-action]').forEach(el => {
+  el.onclick = () => el.dataset.action === 'undo' ? undo() : redo();
+});
+
+/* =========================================================
+   5. ЦВЕТ — палитра, recent, hex, rgb
+   ========================================================= */
+const paletteGroups = [
+  // Тоны кожи
+  ['#fbe2c5','#f8d8b8','#e8b890','#d8a878','#c89868','#b88858','#a87848','#886038','#684828'],
+  // Волосы
+  ['#1a1a1a','#2a2a2a','#3a2a1a','#5a3a1a','#8a6141','#b08b52','#d8b878','#ffe0a0','#e8e8e8'],
+  // Трава/листва
+  ['#2a5a1a','#3d7a2a','#4a8a30','#5ea03c','#6eb048','#8ee06a'],
+  // Камни
+  ['#3a3a3a','#505050','#707070','#8d8d8d','#a0a0a0','#c8c8c8','#dcdcdc','#ffffff'],
+  // Синий
+  ['#1a3a6a','#2b64b8','#4a8ad8','#6ab0f0','#90d0ff'],
+  // Красный
+  ['#8c2a2a','#a04a3a','#c83a3a','#e05a5a','#ff8080'],
+  // Жёлтый
+  ['#ffaa00','#ffd700','#ffe27a','#ff9020','#ffb84a'],
+  // Фиолетовый/розовый
+  ['#5a2a7a','#8a3ab8','#c05aff','#e07a8a','#ffb8c8'],
+  // Дерево
+  ['#3a2a10','#5a3a10','#6b4a2a','#8a6141','#a0784a','#b08b52'],
+  // Специальные
+  ['#4cf0ff','#00e0e0','#a8f8ff','#2a9aaa','#0088aa'],
+];
+const paletteEl = document.getElementById('palette');
+paletteGroups.forEach(group => {
+  group.forEach(col => {
+    const s = document.createElement('div');
+    s.className = 'swatch';
+    s.style.background = col;
+    s.dataset.color = col;
+    s.onclick = () => setColor(col);
+    paletteEl.appendChild(s);
+  });
+});
+function renderRecent() {
+  const el = document.getElementById('recent');
+  el.innerHTML = '';
+  state.recent.forEach(hex => {
+    const s = document.createElement('div');
+    s.className = 'swatch';
+    s.style.background = hex;
+    s.dataset.color = hex;
+    s.title = hex;
+    s.onclick = () => setColor(hex);
+    el.appendChild(s);
+  });
+}
+function addRecent(hex) {
+  const i = state.recent.indexOf(hex);
+  if (i >= 0) state.recent.splice(i, 1);
+  state.recent.unshift(hex);
+  if (state.recent.length > 16) state.recent.length = 16;
+  try { localStorage.setItem('mc_skin_recent', JSON.stringify(state.recent)); } catch(e){}
+  renderRecent();
+}
+renderRecent();
+
+function setColor(hex) {
+  hex = hex.toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+  state.color = hex;
+  document.getElementById('color-big').style.background = hex;
+  document.getElementById('hex-input').value = hex;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  document.getElementById('r-slider').value = r;
+  document.getElementById('g-slider').value = g;
+  document.getElementById('b-slider').value = b;
+  document.getElementById('r-val').textContent = r;
+  document.getElementById('g-val').textContent = g;
+  document.getElementById('b-val').textContent = b;
+  document.querySelectorAll('.swatch').forEach(s => {
+    s.classList.toggle('active', s.dataset.color === hex);
+  });
+}
+document.getElementById('hex-input').oninput = e => {
+  let v = e.target.value.trim().toLowerCase();
+  if (!v.startsWith('#')) v = '#' + v;
+  if (/^#[0-9a-f]{6}$/.test(v)) setColor(v);
+};
+['r', 'g', 'b'].forEach(c => {
+  document.getElementById(c + '-slider').oninput = () => {
+    const r = document.getElementById('r-slider').value;
+    const g = document.getElementById('g-slider').value;
+    const b = document.getElementById('b-slider').value;
+    setColor('#' + [r, g, b].map(x => (+x).toString(16).padStart(2, '0')).join(''));
+  };
+});
+setColor('#5ea03c');
+
+/* =========================================================
+   6. РИСОВАНИЕ
+   ========================================================= */
+function getPixel(e) {
+  const r = editor.getBoundingClientRect();
+  const cx = e.touches ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  return [Math.floor((cx - r.left) / r.width * 64),
+          Math.floor((cy - r.top) / r.height * 64)];
+}
+function putPixel(x, y, hex) {
+  if (x < 0 || x >= 64 || y < 0 || y >= 64) return;
+  dataCtx.fillStyle = hex;
+  dataCtx.fillRect(x, y, 1, 1);
+  if (state.mirror) {
+    const mx = 63 - x;
+    if (mx >= 0 && mx < 64 && mx !== x) {
+      dataCtx.fillRect(mx, y, 1, 1);
+    }
+  }
+}
+function paintLine(x0, y0, x1, y1, hex) {
+  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx - dy;
+  while (true) {
+    putPixel(x0, y0, hex);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 > -dy) { err -= dy; x0 += sx; }
+    if (e2 < dx) { err += dx; y0 += sy; }
+  }
+}
+function floodFill(x, y) {
+  if (x < 0 || x >= 64 || y < 0 || y >= 64) return;
+  const img = dataCtx.getImageData(0, 0, 64, 64);
+  const d = img.data;
+  const idx = (y * 64 + x) * 4;
+  const tr = d[idx], tg = d[idx+1], tb = d[idx+2], ta = d[idx+3];
+  const r = parseInt(state.color.slice(1, 3), 16);
+  const g = parseInt(state.color.slice(3, 5), 16);
+  const b = parseInt(state.color.slice(5, 7), 16);
+  if (tr === r && tg === g && tb === b && ta === 255) return;
+  const stack = [[x, y]];
+  const seen = new Uint8Array(64 * 64);
+  while (stack.length) {
+    const [px, py] = stack.pop();
+    if (px < 0 || px >= 64 || py < 0 || py >= 64) continue;
+    const k = py * 64 + px;
+    if (seen[k]) continue;
+    seen[k] = 1;
+    const pi = k * 4;
+    if (d[pi] !== tr || d[pi+1] !== tg || d[pi+2] !== tb || d[pi+3] !== ta) continue;
+    d[pi] = r; d[pi+1] = g; d[pi+2] = b; d[pi+3] = 255;
+    stack.push([px+1, py], [px-1, py], [px, py+1], [px, py-1]);
+  }
+  dataCtx.putImageData(img, 0, 0);
+  if (state.mirror) {
+    // Простое зеркало — повторить заливку в зеркальной позиции
+    const mx = 63 - x;
+    if (mx !== x) floodFill(mx, y);
+  }
+}
+function pickColor(x, y) {
+  if (x < 0 || x >= 64 || y < 0 || y >= 64) return;
+  const d = dataCtx.getImageData(x, y, 1, 1).data;
+  const hex = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+  setColor(hex);
+  addRecent(hex);
+}
+
+let painting = false, eraseMode = false;
+let lastX = -1, lastY = -1;
+function startPaint(e) {
+  const [x, y] = getPixel(e);
+  if (state.tool === 'pick') { pickColor(x, y); return; }
+  if (state.tool === 'fill') {
+    floodFill(x, y);
+    redrawAll(); updatePreview(); saveHistory();
+    return;
+  }
+  painting = true;
+  eraseMode = (state.tool === 'eraser');
+  lastX = x; lastY = y;
+  paintLine(x, y, x, y, eraseMode ? '#3a3a3a' : state.color);
+  redrawAll(); updatePreview();
+}
+function movePaint(e) {
+  if (!painting) return;
+  const [x, y] = getPixel(e);
+  paintLine(lastX, lastY, x, y, eraseMode ? '#3a3a3a' : state.color);
+  lastX = x; lastY = y;
+  redrawAll(); updatePreview();
+}
+function endPaint() {
+  if (painting) {
+    painting = false;
+    saveHistory();
+    if (state.tool === 'pencil') addRecent(state.color);
+  }
+}
+editor.addEventListener('mousedown', e => { if (e.button === 0) { e.preventDefault(); startPaint(e); } });
+editor.addEventListener('mousemove', movePaint);
+window.addEventListener('mouseup', endPaint);
+editor.addEventListener('contextmenu', e => e.preventDefault());
+editor.addEventListener('touchstart', e => { e.preventDefault(); startPaint(e); }, {passive:false});
+editor.addEventListener('touchmove', e => { e.preventDefault(); movePaint(e); }, {passive:false});
+editor.addEventListener('touchend', endPaint);
+
+/* =========================================================
+   7. ЗУМ + СЕТКА
+   ========================================================= */
+document.getElementById('zoom').oninput = e => {
+  const v = e.target.value + 'px';
+  editor.style.width = v;
+  editor.style.height = v;
+  document.getElementById('zoom-val').textContent = v;
+};
+document.getElementById('show-grid').onchange = redrawAll;
+document.getElementById('show-guides').onchange = redrawAll;
+
+/* =========================================================
+   8. 3D ПРЕВЬЮ
+   ========================================================= */
+const previewCanvas = document.getElementById('preview');
+const renderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setClearColor(0x1a1a1a);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.set(2.5, 2.0, 4.0);
+camera.lookAt(0, 1.0, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const dl1 = new THREE.DirectionalLight(0xffffff, 0.55); dl1.position.set(3, 5, 4); scene.add(dl1);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.25); dl2.position.set(-3, 2, -2); scene.add(dl2);
+
+const playerGroup = new THREE.Group();
+scene.add(playerGroup);
+
+// Текстура из dataCanvas (без overlay)
+const skinTex = new THREE.CanvasTexture(dataCanvas);
+skinTex.magFilter = THREE.NearestFilter;
+skinTex.minFilter = THREE.NearestFilter;
+skinTex.generateMipmaps = false;
+skinTex.colorSpace = THREE.SRGBColorSpace;
+
+const skinMat = new THREE.MeshLambertMaterial({ map: skinTex });
+
+/* ---- UV mapping (MC 64×64) ---- */
+function makeSkinnedBox(w, h, d, bx, by) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv;
+  const S = 64;
+  const setFace = (fi, v0, v1, v2, v3) => {
+    const i = fi * 8;
+    uv.array[i]   = v0[0]/S; uv.array[i+1] = 1 - v0[1]/S;
+    uv.array[i+2] = v1[0]/S; uv.array[i+3] = 1 - v1[1]/S;
+    uv.array[i+4] = v2[0]/S; uv.array[i+5] = 1 - v2[1]/S;
+    uv.array[i+6] = v3[0]/S; uv.array[i+7] = 1 - v3[1]/S;
+  };
+  // MC layout: box at (bx,by), size (w,h,d). Faces in three.js order: +X,-X,+Y,-Y,+Z,-Z
+  setFace(0, [bx, by+d+h], [bx+d, by+d+h], [bx+d, by+d], [bx, by+d]);            // +X (right side region)
+  setFace(1, [bx+d+w, by+d+h], [bx+d+w+d, by+d+h], [bx+d+w+d, by+d], [bx+d+w, by+d]); // -X (left side region)
+  setFace(2, [bx+d, by+d], [bx+d+w, by+d], [bx+d+w, by], [bx+d, by]);            // +Y (top)
+  setFace(3, [bx+d+w, by+d], [bx+d+2*w, by+d], [bx+d+2*w, by], [bx+d+w, by]);    // -Y (bottom)
+  setFace(4, [bx+d, by+d+h], [bx+d+w, by+d+h], [bx+d+w, by+d], [bx+d, by+d]);    // +Z (front)
+  setFace(5, [bx+d+w+d, by+d+h], [bx+d+w+d+w, by+d+h], [bx+d+w+d+w, by+d], [bx+d+w+d, by+d]); // -Z (back)
+  uv.needsUpdate = true;
+  return geo;
+}
+
+// Head (0,0) 8×8×8
+const head = new THREE.Mesh(makeSkinnedBox(0.5, 0.5, 0.5, 0, 0), skinMat);
+head.position.y = 1.55; playerGroup.add(head);
+// Body (16,16) 8×12×4
+const body = new THREE.Mesh(makeSkinnedBox(0.5, 0.7, 0.3, 16, 16), skinMat);
+body.position.y = 1.0; playerGroup.add(body);
+// Right arm (40,16) 4×12×4 — правая рука = -X
+const rArm = new THREE.Mesh(makeSkinnedBox(0.15, 0.55, 0.15, 40, 16), skinMat);
+rArm.position.set(-0.325, 1.15, 0); playerGroup.add(rArm);
+// Left arm (32,48) 4×12×4 — левая рука = +X
+const lArm = new THREE.Mesh(makeSkinnedBox(0.15, 0.55, 0.15, 32, 48), skinMat);
+lArm.position.set(0.325, 1.15, 0); playerGroup.add(lArm);
+// Right leg (0,16)
+const rLeg = new THREE.Mesh(makeSkinnedBox(0.18, 0.65, 0.18, 0, 16), skinMat);
+rLeg.position.set(-0.15, 0.66, 0); playerGroup.add(rLeg);
+// Left leg (16,48)
+const lLeg = new THREE.Mesh(makeSkinnedBox(0.18, 0.65, 0.18, 16, 48), skinMat);
+lLeg.position.set(0.15, 0.66, 0); playerGroup.add(lLeg);
+
+let targetRotY = -0.4, targetRotX = 0;
+let rotY = -0.4, rotX = 0;
+
+function updatePreview() {
+  skinTex.needsUpdate = true;
+}
+
+function resizePreview() {
+  const rect = previewCanvas.getBoundingClientRect();
+  renderer.setSize(rect.width, rect.height, false);
+  camera.aspect = rect.width / rect.height;
+  camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+}
+addEventListener('resize', resizePreview);
+setTimeout(resizePreview, 60);
+
+/* ---- ПКМ — вращать ---- */
+let rotating = false, lastMX = 0, lastMY = 0;
+previewCanvas.addEventListener('mousedown', e => {
+  if (e.button !== 2) return;
+  e.preventDefault();
+  rotating = true; lastMX = e.clientX; lastMY = e.clientY;
+});
+previewCanvas.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('mouseup', () => rotating = false);
+window.addEventListener('mousemove', e => {
+  if (!rotating) return;
+  targetRotY += (e.clientX - lastMX) * 0.01;
+  targetRotX += (e.clientY - lastMY) * 0.01;
+  targetRotX = Math.max(-0.6, Math.min(0.6, targetRotX));
+  lastMX = e.clientX; lastMY = e.clientY;
+});
+
+/* ---- Колесо — зум ---- */
+previewCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const f = e.deltaY > 0 ? 1.12 : 0.89;
+  camera.position.multiplyScalar(f);
+  const len = camera.position.length();
+  if (len < 1.8) camera.position.setLength(1.8);
+  if (len > 14) camera.position.setLength(14);
+  camera.lookAt(0, 1.0, 0);
+}, { passive: false });
+
+function animate() {
+  requestAnimationFrame(animate);
+  rotY += (targetRotY - rotY) * 0.18;
+  rotX += (targetRotX - rotX) * 0.18;
+  playerGroup.rotation.y = rotY;
+  playerGroup.rotation.x = rotX;
+  renderer.render(scene, camera);
+}
+animate();
+
+/* =========================================================
+   9. СОХРАНЕНИЕ / ЗАГРУЗКА / АВТОСЕЙВ
+   ========================================================= */
+document.getElementById('save').onclick = () => {
+  try { localStorage.setItem('mc_skin_editor_auto', dataCanvas.toDataURL()); } catch(e){}
+  const a = document.createElement('a');
+  a.download = 'skin.png';
+  a.href = dataCanvas.toDataURL('image/png');
+  a.click();
+  showToast('PNG скачан. В игре: Esc → Настройки → Скин');
+};
+document.getElementById('file-input').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      dataCtx.clearRect(0, 0, 64, 64);
+      dataCtx.drawImage(img, 0, 0, 64, 64);
+      redrawAll(); updatePreview(); saveHistory();
+      showToast('Скин загружен');
+    };
+    img.src = ev.target.result;
+  };
+  r.readAsDataURL(f);
+  e.target.value = '';
+};
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+/* =========================================================
+   10. ПРЕСЕТЫ
+   ========================================================= */
+document.querySelectorAll('.preset').forEach(btn => {
+  btn.onclick = () => {
+    const w = btn.dataset.preset;
+    if (w === 'blank') {
+      dataCtx.fillStyle = '#3a3a3a';
+      dataCtx.fillRect(0, 0, 64, 64);
+      redrawAll(); updatePreview(); saveHistory();
+    } else if (w === 'guide') {
+      drawTemplate();
+    } else if (w === 'steve') {
+      drawSteve();
+    }
+  };
+});
+function drawTemplate() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, 64, 64);
+  // Голова
+  g.fillStyle = '#d8a878'; g.fillRect(0, 0, 32, 16);
+  g.fillStyle = '#3a2a1a';
+  g.fillRect(0, 8, 8, 8);    // правый бок
+  g.fillRect(16, 8, 8, 8);   // левый бок
+  g.fillRect(24, 8, 8, 8);   // зад
+  g.fillRect(8, 0, 8, 8);    // верх
+  g.fillStyle = '#d8a878'; g.fillRect(8, 8, 8, 8); // лицо
+  // Тело
+  g.fillStyle = '#5ab8d8'; g.fillRect(16, 16, 24, 16);
+  // Руки
+  g.fillStyle = '#5ab8d8'; g.fillRect(40, 16, 16, 4); g.fillRect(32, 48, 16, 4);
+  g.fillStyle = '#d8a878'; g.fillRect(40, 20, 16, 12); g.fillRect(32, 52, 16, 12);
+  // Ноги
+  g.fillStyle = '#3a3ab8'; g.fillRect(0, 16, 16, 16); g.fillRect(16, 48, 16, 16);
+  dataCtx.clearRect(0, 0, 64, 64);
+  dataCtx.drawImage(c, 0, 0);
+  redrawAll(); updatePreview(); saveHistory();
+}
+function drawSteve() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, 64, 64);
+  // Голова
+  g.fillStyle = '#d8a878'; g.fillRect(8, 8, 8, 8);
+  g.fillStyle = '#fff'; g.fillRect(9, 12, 2, 1); g.fillRect(13, 12, 2, 1);
+  g.fillStyle = '#3a5ab8'; g.fillRect(10, 12, 1, 1); g.fillRect(14, 12, 1, 1);
+  g.fillStyle = '#8a4a3a'; g.fillRect(10, 14, 4, 1);
+  g.fillStyle = '#3a2a1a';
+  g.fillRect(8, 0, 8, 8); g.fillRect(0, 8, 8, 8); g.fillRect(16, 8, 8, 8); g.fillRect(24, 8, 8, 8);
+  g.fillStyle = '#d8a878'; g.fillRect(0, 11, 8, 5); g.fillRect(16, 11, 8, 5); g.fillRect(16, 0, 8, 8);
+  // Тело/руки/ноги
+  g.fillStyle = '#5ab8d8'; g.fillRect(16, 16, 24, 16);
+  g.fillRect(40, 16, 16, 4); g.fillRect(32, 48, 16, 4);
+  g.fillStyle = '#d8a878'; g.fillRect(40, 20, 16, 12); g.fillRect(32, 52, 16, 12);
+  g.fillStyle = '#3a3ab8'; g.fillRect(0, 16, 16, 16); g.fillRect(16, 48, 16, 16);
+  dataCtx.clearRect(0, 0, 64, 64);
+  dataCtx.drawImage(c, 0, 0);
+  redrawAll(); updatePreview(); saveHistory();
+}
+
+/* =========================================================
+   11. ГОРЯЧИЕ КЛАВИШИ
+   ========================================================= */
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.ctrlKey && e.code === 'KeyZ') {
+    e.preventDefault();
+    e.shiftKey ? redo() : undo();
+  } else if (e.ctrlKey && e.code === 'KeyY') {
+    e.preventDefault(); redo();
+  } else if (e.code === 'KeyB') setTool('pencil');
+  else if (e.code === 'KeyE') setTool('eraser');
+  else if (e.code === 'KeyG') setTool('fill');
+  else if (e.code === 'KeyI') setTool('pick');
+  else if (e.code === 'KeyM') setTool('mirror');
+});
+
+/* =========================================================
+   12. СТАРТ
+   ========================================================= */
+try {
+  const last = localStorage.getItem('mc_skin_editor_auto');
+  if (last) {
+    const img = new Image();
+    img.onload = () => {
+      dataCtx.clearRect(0, 0, 64, 64);
+      dataCtx.drawImage(img, 0, 0, 64, 64);
+      redrawAll(); updatePreview(); saveHistory();
+    };
+    img.src = last;
+  } else {
+    dataCtx.fillStyle = '#3a3a3a';
+    dataCtx.fillRect(0, 0, 64, 64);
+    redrawAll(); updatePreview(); saveHistory();
+  }
+} catch(e) {
+  dataCtx.fillStyle = '#3a3a3a';
+  dataCtx.fillRect(0, 0, 64, 64);
+  redrawAll(); updatePreview(); saveHistory();
+}
+
+// Автосохранение каждые 5 сек
+setInterval(() => {
+  try { localStorage.setItem('mc_skin_editor_auto', dataCanvas.toDataURL()); } catch(e){}
+}, 5000);
+
+setTool('pencil');
+setTimeout(resizePreview, 120);
+</script>
+</body>
+</html>
