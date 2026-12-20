@@ -6,115 +6,182 @@
 <title>Редактор скинов — Minecraft Web</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#1a1a1a;color:#e8e8e8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  height:100vh;overflow:hidden;display:flex;flex-direction:column}
-header{background:#202020;border-bottom:1px solid #333;padding:8px 16px;
-  display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font-size:17px;color:#8ee06a;font-weight:800}
-.toolbar{display:flex;gap:4px}
-.tool{width:38px;height:38px;background:#2a2a2a;border:2px solid #3a3a3a;border-radius:5px;
+body{background:#161616;color:#e8e8e8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  height:100vh;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+header{background:#202020;border-bottom:1px solid #333;padding:6px 12px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0}
+header h1{font-size:16px;color:#8ee06a;font-weight:800;white-space:nowrap}
+.group{display:flex;gap:3px;align-items:center}
+.group-label{font-size:10px;color:#777;margin-right:2px;text-transform:uppercase;letter-spacing:.4px}
+.btn{background:#2a2a2a;color:#bbb;border:2px solid #3a3a3a;border-radius:4px;
+  padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
+  transition:all .12s;white-space:nowrap}
+.btn:hover{background:#343434;color:#fff;border-color:#555}
+.btn.active{background:#3a6a2a;border-color:#8ee06a;color:#fff;box-shadow:0 0 8px rgba(142,224,106,.35)}
+.btn.layer.active{background:#4a2a6a;border-color:#c07aff;box-shadow:0 0 8px rgba(192,122,255,.35)}
+.toolbar{display:flex;gap:3px;margin-left:auto;flex-wrap:wrap}
+.tool{width:34px;height:34px;background:#2a2a2a;border:2px solid #3a3a3a;border-radius:5px;
   cursor:pointer;display:flex;align-items:center;justify-content:center;
-  transition:all .12s;user-select:none}
-.tool:hover{background:#333;border-color:#555}
+  transition:all .12s;flex-shrink:0}
+.tool:hover{background:#343434;border-color:#555}
 .tool.active{background:#3a6a2a;border-color:#8ee06a;box-shadow:0 0 8px rgba(142,224,106,.4)}
-.tool svg{width:18px;height:18px;fill:#bbb}
+.tool svg{width:16px;height:16px;fill:#bbb;pointer-events:none}
 .tool.active svg{fill:#fff}
-.preset-row{margin-left:auto;display:flex;gap:4px}
-.preset{background:#2a2a3a;color:#bbb;border:1px solid #3a3a4a;border-radius:3px;
-  padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}
-.preset:hover{background:#3a3a4a;color:#fff}
+
 main{flex:1;display:flex;overflow:hidden;min-height:0}
-#left{flex:1;display:flex;flex-direction:column;align-items:center;
-  padding:14px;gap:10px;overflow-y:auto;min-width:0}
-#right{flex:1;display:flex;align-items:center;justify-content:center;
-  padding:14px;min-width:0;position:relative}
-.canvas-wrap{background:#222;padding:6px;border-radius:6px;border:2px solid #333;
-  box-shadow:0 4px 20px rgba(0,0,0,.4)}
-#editor{display:block;image-rendering:pixelated;cursor:crosshair;
-  background:#3a3a3a;touch-action:none}
+#left{flex:1.05;display:flex;flex-direction:column;align-items:center;
+  padding:10px;gap:7px;overflow-y:auto;min-width:0;border-right:1px solid #2a2a2a}
+#right{flex:1;position:relative;min-width:0;overflow:hidden;background:#181818}
+#preview{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#preview:active{cursor:grabbing}
+#preview.painting{cursor:crosshair}
+
+.canvas-wrap{position:relative;background:#202020;padding:4px;border-radius:6px;
+  border:2px solid #333;box-shadow:0 4px 20px rgba(0,0,0,.45);flex-shrink:0}
+#editor{display:block;image-rendering:pixelated;cursor:crosshair;touch-action:none;
+  background:#222}
 #editor.mode-fill{cursor:cell}
 #editor.mode-pick{cursor:copy}
-#preview{width:100%;height:100%;max-width:560px;max-height:560px;display:block;
-  cursor:grab;touch-action:none}
-#preview:active{cursor:grabbing}
-.zoom-row{display:flex;gap:10px;align-items:center;font-size:12px;color:#999;flex-wrap:wrap;justify-content:center}
-.zoom-row input[type=range]{width:120px}
-.zoom-row label{display:flex;align-items:center;gap:4px;cursor:pointer}
 
-/* Палитра и цветовой редактор */
-.palette-box{background:#202020;border:1px solid #333;border-radius:6px;padding:10px;
-  width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px}
-.palette-label{font-size:11px;color:#888;font-weight:700;letter-spacing:.5px}
-.palette{display:flex;flex-wrap:wrap;gap:3px}
-.swatch{width:22px;height:22px;cursor:pointer;border:2px solid #444;border-radius:3px;
-  transition:transform .1s,border-color .1s}
-.swatch:hover{border-color:#aaa;transform:scale(1.12)}
-.swatch.active{border-color:#fff;box-shadow:0 0 6px rgba(255,255,255,.6)}
-.recent-row{display:flex;gap:3px;flex-wrap:wrap;min-height:26px}
+.controls-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;
+  font-size:11px;color:#999;width:100%;max-width:560px}
+.controls-row input[type=range]{width:100px;accent-color:#8ee06a}
+.controls-row label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.controls-row input[type=checkbox]{accent-color:#8ee06a;cursor:pointer}
 
-.color-editor{display:flex;gap:12px;align-items:flex-start;
-  background:#202020;border:1px solid #333;border-radius:6px;padding:10px;
-  width:100%;max-width:520px}
-.color-big{width:70px;height:70px;border-radius:6px;border:2px solid #fff;
-  box-shadow:0 0 12px rgba(0,0,0,.6);flex-shrink:0;position:relative}
-.color-big::after{content:'';position:absolute;inset:0;border-radius:4px;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
-.color-controls{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
-.hex-row{display:flex;gap:6px;align-items:center}
-.hex-input{background:#2a2a2a;color:#fff;border:1px solid #444;border-radius:3px;
-  padding:5px 8px;font-family:monospace;font-size:13px;width:82px;text-transform:lowercase}
+#status-bar{font-size:11px;color:#888;font-family:monospace;background:#202020;
+  border:1px solid #2e2e2e;border-radius:4px;padding:3px 10px;min-width:260px;text-align:center}
+
+.palette-box{background:#1e1e1e;border:1px solid #2e2e2e;border-radius:6px;padding:7px 9px;
+  width:100%;max-width:560px;display:flex;flex-direction:column;gap:5px;flex-shrink:0}
+.palette-label{font-size:9px;color:#777;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.palette{display:flex;flex-wrap:wrap;gap:2px}
+.swatch{width:19px;height:19px;cursor:pointer;border:2px solid #3a3a3a;border-radius:3px;
+  transition:transform .08s,border-color .08s;flex-shrink:0}
+.swatch:hover{border-color:#aaa;transform:scale(1.15)}
+.swatch.active{border-color:#fff;box-shadow:0 0 6px rgba(255,255,255,.7);transform:scale(1.1)}
+.recent-row{display:flex;gap:2px;flex-wrap:wrap;min-height:23px}
+
+.color-editor{display:flex;gap:10px;align-items:stretch;
+  background:#1e1e1e;border:1px solid #2e2e2e;border-radius:6px;padding:8px;
+  width:100%;max-width:560px;flex-shrink:0}
+.color-left{display:flex;flex-direction:column;align-items:center;gap:4px}
+.color-big{width:52px;height:52px;border-radius:5px;border:2px solid #ddd;
+  box-shadow:0 0 10px rgba(0,0,0,.6);flex-shrink:0}
+.shade-btns{display:flex;gap:3px}
+.shade-btns button{width:25px;height:22px;background:#2a2a2a;color:#ddd;border:1px solid #444;
+  border-radius:3px;cursor:pointer;font-weight:700;font-size:13px;line-height:1;font-family:inherit}
+.shade-btns button:hover{background:#3a3a3a;color:#fff}
+.picker-box{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.sv-wrap{position:relative;width:136px;height:92px;border:2px solid #444;border-radius:4px;
+  overflow:hidden;cursor:crosshair;flex-shrink:0}
+#sv-canvas{width:100%;height:100%;display:block}
+#sv-cursor{position:absolute;width:10px;height:10px;border:2px solid #fff;
+  border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;
+  transform:translate(-50%,-50%);pointer-events:none;left:50%;top:50%}
+#hue-slider{width:136px;height:14px;-webkit-appearance:none;appearance:none;
+  border-radius:4px;outline:none;cursor:pointer;border:1px solid #444;
+  background:linear-gradient(to right,#f00 0%,#ff0 16.66%,#0f0 33.33%,#0ff 50%,#00f 66.66%,#f0f 83.33%,#f00 100%)}
+#hue-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:18px;
+  background:#fff;border:2px solid #000;border-radius:3px;cursor:pointer;
+  box-shadow:0 0 4px rgba(0,0,0,.6)}
+#hue-slider::-moz-range-thumb{width:12px;height:18px;background:#fff;
+  border:2px solid #000;border-radius:3px;cursor:pointer}
+
+.color-right{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;justify-content:space-between}
+.hex-row{display:flex;gap:5px;align-items:center}
+.hex-input{background:#262626;color:#fff;border:1px solid #444;border-radius:3px;
+  padding:3px 6px;font-family:monospace;font-size:12px;width:68px}
 .hex-input:focus{outline:none;border-color:#8ee06a}
-.rgb-slider{display:flex;align-items:center;gap:6px;font-size:11px}
-.rgb-slider label{width:12px;font-weight:800;text-align:center}
-.rgb-slider input[type=range]{flex:1;min-width:100px;height:12px}
-.rgb-slider .val{width:34px;text-align:right;font-family:monospace;color:#888}
+.rgb-label{font-size:10px;font-family:monospace;color:#888;white-space:nowrap}
+.rgb-slider{display:flex;align-items:center;gap:5px;font-size:10px}
+.rgb-slider label{width:10px;font-weight:800;text-align:center}
+.rgb-slider input[type=range]{flex:1;min-width:60px;height:10px;-webkit-appearance:none;appearance:none;
+  border-radius:3px;outline:none;cursor:pointer}
+.rgb-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:14px;
+  background:#ddd;border:1px solid #000;border-radius:2px;cursor:pointer}
+.rgb-slider input[type=range]::-moz-range-thumb{width:10px;height:14px;background:#ddd;
+  border:1px solid #000;border-radius:2px;cursor:pointer}
+.rgb-slider .val{width:22px;text-align:right;font-family:monospace;color:#888}
 #r-slider{background:linear-gradient(to right,#000,#f00)}
 #g-slider{background:linear-gradient(to right,#000,#0f0)}
 #b-slider{background:linear-gradient(to right,#000,#00f)}
-
-.file-actions{display:flex;gap:6px;flex-wrap:wrap}
-button.action{background:#3a6a2a;color:#fff;border:2px solid #5a8c3a;
-  border-radius:4px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;
-  font-family:inherit}
+.file-actions{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+button.action{background:#3a6a2a;color:#fff;border:1px solid #5a8c3a;
+  border-radius:3px;padding:3px 7px;font-weight:700;font-size:11px;cursor:pointer;
+  font-family:inherit;white-space:nowrap}
 button.action:hover{background:#4a7a3a}
-button.action.danger{background:#6a2a2a;border-color:#8c3a3a}
-button.action.danger:hover{background:#7a3a3a}
-label.file-btn{display:inline-block;padding:6px 12px;background:#3a4a6a;
-  border:2px solid #5a6a8c;border-radius:4px;cursor:pointer;font-weight:700;
-  font-size:13px;color:#fff;font-family:inherit}
-label.file-btn:hover{background:#4a5a7a}
+button.action.blue{background:#2a4a6a;border-color:#4a6a8c}
+button.action.blue:hover{background:#3a5a7a}
+button.action.purple{background:#4a2a6a;border-color:#7a4a9a}
+button.action.purple:hover{background:#5a3a7a}
 input[type=file]{display:none}
-.info{font-size:11px;color:#666;line-height:1.5;text-align:center;max-width:520px}
-#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);
-  background:rgba(0,0,0,.85);color:#fff;padding:8px 18px;border-radius:6px;
-  font-size:13px;z-index:100;opacity:0;transition:opacity .25s;pointer-events:none;
-  border:1px solid rgba(142,224,106,.3)}
+
+.info{font-size:10px;color:#666;line-height:1.45;text-align:center;max-width:560px}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.88);color:#fff;padding:7px 16px;border-radius:6px;
+  font-size:12px;z-index:100;opacity:0;transition:opacity .22s;pointer-events:none;
+  border:1px solid rgba(142,224,106,.35);white-space:nowrap}
 #toast.show{opacity:1}
-#undo-stack{font-size:11px;color:#666;font-family:monospace}
-@media (max-width:850px){
+
+.view-controls{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center;
+  background:rgba(20,20,20,.72);border:1px solid #333;border-radius:6px;
+  padding:4px 8px;backdrop-filter:blur(4px);z-index:2}
+.view-controls button{background:#2a2a2a;color:#bbb;border:1px solid #3a3a3a;
+  border-radius:3px;padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer;
+  font-family:inherit}
+.view-controls button:hover{background:#3a3a3a;color:#fff}
+.view-controls button.active{background:#3a6a2a;border-color:#8ee06a;color:#fff}
+.view-hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  background:rgba(20,20,20,.65);color:#888;font-size:10px;padding:3px 10px;
+  border-radius:4px;border:1px solid #2a2a2a;pointer-events:none;white-space:nowrap;z-index:2}
+.layer-indicator{position:absolute;top:10px;right:10px;background:rgba(20,20,20,.75);
+  color:#c07aff;font-size:10px;font-weight:700;padding:3px 9px;border-radius:4px;
+  border:1px solid #4a2a6a;pointer-events:none;z-index:2}
+.layer-indicator.base{color:#8ee06a;border-color:#3a5a2a}
+
+@media (max-width:900px){
   main{flex-direction:column}
-  #right{order:-1;flex:none;height:45vh}
-  #editor{width:min(400px,88vw);height:min(400px,88vw)}
+  #right{order:-1;flex:none;height:42vh;border-right:none;border-bottom:1px solid #2a2a2a}
+  #left{flex:1}
+  .color-editor{flex-wrap:wrap;justify-content:center}
+  .sv-wrap,#hue-slider{width:110px}
 }
 </style>
 </head>
 <body>
+
 <header>
   <h1>🎨 Редактор скинов</h1>
+
+  <div class="group">
+    <span class="group-label">Модель</span>
+    <button class="btn active" data-model="steve">Стив</button>
+    <button class="btn" data-model="alex">Алекс</button>
+  </div>
+
+  <div class="group">
+    <span class="group-label">Слой</span>
+    <button class="btn layer active" data-layer="base">Основа</button>
+    <button class="btn layer" data-layer="overlay">Одежда</button>
+    <button class="btn layer" data-layer="all">Всё</button>
+  </div>
+
   <div class="toolbar">
     <div class="tool active" data-tool="pencil" title="Карандаш (B)">
       <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
     </div>
-    <div class="tool" data-tool="eraser" title="Ластик (E)">
+    <div class="tool" data-tool="eraser" title="Ластик (E) — стирает в прозрачность">
       <svg viewBox="0 0 24 24"><path d="M16.24 3.56l4.2 4.2-12.02 12.02H4.22v-4.2L16.24 3.56m0-2.83c-.77 0-1.54.29-2.12.88L2.1 13.63c-.59.59-.88 1.36-.88 2.13v4.24c0 1.66 1.34 3 3 3h4.24c.77 0 1.54-.29 2.13-.88L22.61 10.1c1.17-1.17 1.17-3.07 0-4.24l-4.24-4.24c-.59-.59-1.36-.88-2.13-.88z"/></svg>
     </div>
-    <div class="tool" data-tool="fill" title="Заливка (G)">
+    <div class="tool" data-tool="fill" title="Заливка (G) — в пределах детали">
       <svg viewBox="0 0 24 24"><path d="M16.56 8.94L7.62 0 6.21 1.41l2.38 2.38-5.15 5.15c-.59.59-.59 1.54 0 2.12l5.5 5.5c.29.29.68.44 1.06.44s.77-.15 1.06-.44l5.5-5.5c.59-.58.59-1.53 0-2.12zM5.21 10L10 5.21 14.79 10H5.21zM19 11.5s-2 2.17-2 3.5c0 1.1.9 2 2 2s2-.9 2-2c0-1.33-2-3.5-2-3.5z"/></svg>
     </div>
     <div class="tool" data-tool="pick" title="Пипетка (I)">
       <svg viewBox="0 0 24 24"><path d="M20.71 5.63l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12c.4-.4.4-1.03.01-1.42zM6.92 19L5 17.08l8.06-8.06 1.92 1.92L6.92 19z"/></svg>
     </div>
-    <div class="tool" id="tool-mirror" title="Зеркало (M)">
+    <div class="tool" id="tool-mirror" title="Зеркало (M) — по граням и парным частям">
       <svg viewBox="0 0 24 24"><path d="M15 21h2v-2h-2v2zm4-12h2V7h-2v2zM3 5v14c0 1.1.9 2 2 2h4v-2H5V5h4V3H5c-1.1 0-2 .9-2 2zm16-2v2h2c0-1.1-.9-2-2-2zm-8 20h2V1h-2v22zm8-6h2v-2h-2v2zM15 5h2V3h-2v2zm4 8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2z"/></svg>
     </div>
     <div class="tool" data-action="undo" title="Отменить (Ctrl+Z)">
@@ -124,42 +191,50 @@ input[type=file]{display:none}
       <svg viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>
     </div>
   </div>
-  <div class="preset-row">
-    <button class="preset" data-preset="blank">Пусто</button>
-    <button class="preset" data-preset="guide">Шаблон</button>
-    <button class="preset" data-preset="steve">Steve</button>
-  </div>
 </header>
 
 <main>
   <div id="left">
     <div class="canvas-wrap">
-      <canvas id="editor" width="64" height="64" style="width:512px;height:512px"></canvas>
+      <canvas id="editor" width="512" height="512" style="width:512px;height:512px"></canvas>
     </div>
-    <div class="zoom-row">
-      <label>Масштаб 2D:</label>
-      <input type="range" id="zoom" min="256" max="768" value="512" step="32">
+
+    <div class="controls-row">
+      <span>Масштаб:</span>
+      <input type="range" id="zoom" min="256" max="704" step="64" value="512">
       <span id="zoom-val">512px</span>
       <label><input type="checkbox" id="show-grid" checked> Сетка</label>
       <label><input type="checkbox" id="show-guides" checked> Области</label>
-      <span id="undo-stack"></span>
     </div>
+
+    <div id="status-bar">Курсор: вне области</div>
+
     <div class="palette-box">
-      <div class="palette-label">ПАЛИТРА</div>
+      <div class="palette-label">Палитра Minecraft / скинов</div>
       <div class="palette" id="palette"></div>
-      <div class="palette-label">НЕДАВНИЕ</div>
+      <div class="palette-label">Недавние</div>
       <div class="recent-row" id="recent"></div>
     </div>
+
     <div class="color-editor">
-      <div class="color-big" id="color-big"></div>
-      <div class="color-controls">
+      <div class="color-left">
+        <div class="color-big" id="color-big"></div>
+        <div class="shade-btns">
+          <button id="shade-dark" title="Темнее">−</button>
+          <button id="shade-light" title="Светлее">+</button>
+        </div>
+      </div>
+      <div class="picker-box">
+        <div class="sv-wrap" id="sv-wrap">
+          <canvas id="sv-canvas" width="136" height="92"></canvas>
+          <div id="sv-cursor"></div>
+        </div>
+        <input type="range" id="hue-slider" min="0" max="360" step="1" value="105">
+      </div>
+      <div class="color-right">
         <div class="hex-row">
           <input type="text" id="hex-input" value="#5ea03c" maxlength="7" class="hex-input" spellcheck="false">
-          <div class="file-actions">
-            <label class="file-btn" for="file-input">📁 Загрузить</label>
-            <input type="file" id="file-input" accept="image/png">
-            <button class="action" id="save">💾 Скачать PNG</button>
-          </div>
+          <span class="rgb-label" id="rgb-label">rgb(94, 160, 60)</span>
         </div>
         <div class="rgb-slider"><label style="color:#ff5a5a">R</label>
           <input type="range" id="r-slider" min="0" max="255" value="94">
@@ -170,15 +245,40 @@ input[type=file]{display:none}
         <div class="rgb-slider"><label style="color:#5a9aff">B</label>
           <input type="range" id="b-slider" min="0" max="255" value="60">
           <span class="val" id="b-val">60</span></div>
+        <div class="file-actions">
+          <label class="action blue" for="file-input" style="display:inline-block">📁 Загрузить</label>
+          <input type="file" id="file-input" accept="image/png">
+          <button class="action" id="save-png">💾 Скачать PNG</button>
+          <button class="action purple" id="apply-game">🎮 В игру</button>
+        </div>
       </div>
     </div>
+
+    <div class="controls-row" style="margin-top:2px">
+      <span style="color:#777;font-size:10px">Пресеты:</span>
+      <button class="btn" data-preset="steve">Стив</button>
+      <button class="btn" data-preset="alex">Алекс</button>
+      <button class="btn" data-preset="blank">Пусто</button>
+    </div>
+
     <div class="info">
-      <b>ЛКМ</b> на 2D — рисовать · <b>ПКМ</b> на 3D — вращать модель · <b>Колесо</b> на 3D — зум<br>
-      Клавиши: B — карандаш, E — ластик, G — заливка, I — пипетка, M — зеркало, Ctrl+Z/Y — отмена/повтор
+      <b>ЛКМ</b> на 2D — рисовать · <b>ЛКМ</b> на 3D-модели — рисовать прямо по модели (в активном слое)<br>
+      <b>ПКМ</b> на 3D — вращать модель · <b>Колесо</b> — зум · <b>2 клика</b> — сброс камеры<br>
+      Клавиши: <b>B</b> карандаш · <b>E</b> ластик · <b>G</b> заливка · <b>I</b> пипетка · <b>M</b> зеркало · <b>Ctrl+Z/Y</b> отмена/повтор
     </div>
   </div>
+
   <div id="right">
     <canvas id="preview"></canvas>
+    <div class="view-hint">ПКМ — вращать · Колесо — зум · ЛКМ — рисовать по модели</div>
+    <div class="layer-indicator base" id="layer-indicator">Слой 3D: Основа</div>
+    <div class="view-controls">
+      <button id="view-reset">Сброс</button>
+      <button id="view-front">Спереди</button>
+      <button id="view-side">Сбоку</button>
+      <button id="view-back">Сзади</button>
+      <button id="view-autorotate">↻ Авто</button>
+    </div>
   </div>
 </main>
 
@@ -191,89 +291,647 @@ input[type=file]{display:none}
 import * as THREE from 'three';
 
 /* =========================================================
-   1. СОСТОЯНИЕ + два канваса (data — чистый, editor — с overlay)
+   1. КОНСТАНТЫ И СОСТОЯНИЕ
    ========================================================= */
+const SKIN_SIZE = 64;
+const SCALE = 1.8 / 32; // 1 пиксель MC-модели = 0.05625 блока (32px = 1.8)
+
 const state = {
   tool: 'pencil',
-  color: '#5ea03c',
   mirror: false,
+  model: 'steve',        // 'steve' | 'alex'
+  layer: 'base',         // 'base' | 'overlay' | 'all' (слой просмотра/рисования)
+  hsv: { h: 105, s: 0.62, v: 0.63 },
+  rgb: { r: 94, g: 160, b: 60 },
+  colorHex: '#5ea03c',
+  recent: [],
   history: [],
   historyIndex: -1,
   maxHistory: 40,
-  recent: [],
+  autoRotate: false,
+  zoomDist: 3.3,
+  rotY: -0.45,
+  rotX: 0.08,
+  targetRotY: -0.45,
+  targetRotX: 0.08,
 };
-try { state.recent = JSON.parse(localStorage.getItem('mc_skin_recent')||'[]').slice(0,16); } catch(e){}
+try {
+  const rec = JSON.parse(localStorage.getItem('mc_skin_recent_v2') || '[]');
+  if (Array.isArray(rec)) state.recent = rec.slice(0, 14);
+} catch (e) {}
 
-// dataCanvas — ЧИСТЫЕ данные скина (без сетки/областей)
+/* =========================================================
+   2. CANVAS ДАННЫХ (64×64, с прозрачностью)
+   ========================================================= */
 const dataCanvas = document.createElement('canvas');
-dataCanvas.width = dataCanvas.height = 64;
+dataCanvas.width = dataCanvas.height = SKIN_SIZE;
 const dataCtx = dataCanvas.getContext('2d');
 dataCtx.imageSmoothingEnabled = false;
 
-// editor — видимый канвас (data + overlay)
-const editor = document.getElementById('editor');
-const ctx = editor.getContext('2d');
-ctx.imageSmoothingEnabled = false;
-
-/* =========================================================
-   2. OVERLAY + перерисовка
-   ========================================================= */
-function redrawAll() {
-  ctx.clearRect(0, 0, 64, 64);
-  ctx.drawImage(dataCanvas, 0, 0);
-  if (document.getElementById('show-grid').checked) {
-    ctx.strokeStyle = 'rgba(255,255,255,.10)';
-    ctx.lineWidth = 0.3;
-    for (let i = 8; i < 64; i += 8) {
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 64); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(64, i); ctx.stroke();
+// Шахматный фон (кэш 64×64)
+const checkerCanvas = document.createElement('canvas');
+checkerCanvas.width = checkerCanvas.height = SKIN_SIZE;
+{
+  const c = checkerCanvas.getContext('2d');
+  for (let y = 0; y < SKIN_SIZE; y++) {
+    for (let x = 0; x < SKIN_SIZE; x++) {
+      c.fillStyle = ((x + y) & 1) ? '#2b2b2b' : '#373737';
+      c.fillRect(x, y, 1, 1);
     }
   }
+}
+
+/* =========================================================
+   3. ГЕОМЕТРИЯ РАЗВЁРТКИ СКИНА (UV-регионы)
+   ========================================================= */
+// Описание частей: размеры в пикселях модели и UV-уголки для базы и оверлея
+const PARTS_DEF = {
+  head:     { w: 8, h: 8,  d: 8, baseUV: [0, 0],   overlayUV: [32, 0],  label: 'Голова',    oLabel: 'Шляпа' },
+  body:     { w: 8, h: 12, d: 4, baseUV: [16, 16], overlayUV: [16, 32], label: 'Тело',      oLabel: 'Куртка' },
+  rightArm: { w: 4, h: 12, d: 4, baseUV: [40, 16], overlayUV: [40, 32], label: 'Рука П',    oLabel: 'Рукав П', pair: 'leftArm' },
+  leftArm:  { w: 4, h: 12, d: 4, baseUV: [32, 48], overlayUV: [48, 48], label: 'Рука Л',    oLabel: 'Рукав Л', pair: 'rightArm' },
+  rightLeg: { w: 4, h: 12, d: 4, baseUV: [0, 16],  overlayUV: [0, 32],  label: 'Нога П',    oLabel: 'Штаны П', pair: 'leftLeg' },
+  leftLeg:  { w: 4, h: 12, d: 4, baseUV: [16, 48], overlayUV: [0, 48],  label: 'Нога Л',    oLabel: 'Штаны Л', pair: 'rightLeg' },
+};
+
+// Прямоугольники граней для каждой части
+function getFaceRects(u0, v0, w, h, d) {
+  return {
+    top:       { x: u0 + d,         y: v0,     w: w, h: d },
+    bottom:    { x: u0 + d + w,     y: v0,     w: w, h: d },
+    rightSide: { x: u0,             y: v0 + d, w: d, h: h },
+    front:     { x: u0 + d,         y: v0 + d, w: w, h: h },
+    leftSide:  { x: u0 + d + w,     y: v0 + d, w: d, h: h },
+    back:      { x: u0 + d + w + d, y: v0 + d, w: w, h: h },
+  };
+}
+
+// Собираем все грани обеих слоёв для поиска/зеркала/гидов
+const ALL_FACES = [];
+const MAIN_BOXES = [];
+for (const [key, p] of Object.entries(PARTS_DEF)) {
+  // Base
+  const bRects = getFaceRects(p.baseUV[0], p.baseUV[1], p.w, p.h, p.d);
+  for (const [fk, r] of Object.entries(bRects)) {
+    ALL_FACES.push({ ...r, layer: 'base', part: key, face: fk, label: p.label });
+  }
+  MAIN_BOXES.push({
+    x: p.baseUV[0], y: p.baseUV[1],
+    w: p.d * 2 + p.w * 2, h: p.d + p.h,
+    layer: 'base', part: key, label: p.label
+  });
+
+  // Overlay
+  const oRects = getFaceRects(p.overlayUV[0], p.overlayUV[1], p.w, p.h, p.d);
+  for (const [fk, r] of Object.entries(oRects)) {
+    ALL_FACES.push({ ...r, layer: 'overlay', part: key, face: fk, label: p.oLabel });
+  }
+  MAIN_BOXES.push({
+    x: p.overlayUV[0], y: p.overlayUV[1],
+    w: p.d * 2 + p.w * 2, h: p.d + p.h,
+    layer: 'overlay', part: key, label: p.oLabel
+  });
+}
+
+// Функция поиска зеркальной грани
+function getMirrorFace(faceObj) {
+  const { layer, part, face } = faceObj;
+  const p = PARTS_DEF[part];
+  if (!p) return faceObj;
+  const pairKey = p.pair;
+  // Парные части (руки/ноги)
+  if (pairKey) {
+    const pp = PARTS_DEF[pairKey];
+    const uv = layer === 'base' ? pp.baseUV : pp.overlayUV;
+    const rects = getFaceRects(uv[0], uv[1], pp.w, pp.h, pp.d);
+    let targetFace = face;
+    if (face === 'rightSide') targetFace = 'leftSide';
+    else if (face === 'leftSide') targetFace = 'rightSide';
+    const r = rects[targetFace];
+    if (r) return { ...r, layer, part: pairKey, face: targetFace, label: (layer === 'base' ? pp.label : pp.oLabel) };
+  }
+  // Симметрия боков головы/тела
+  if ((part === 'head' || part === 'body') && (face === 'rightSide' || face === 'leftSide')) {
+    const uv = layer === 'base' ? p.baseUV : p.overlayUV;
+    const rects = getFaceRects(uv[0], uv[1], p.w, p.h, p.d);
+    const targetFace = face === 'rightSide' ? 'leftSide' : 'rightSide';
+    const r = rects[targetFace];
+    if (r) return { ...r, layer, part, face: targetFace, label: faceObj.label };
+  }
+  // По умолчанию — зеркало по горизонтали внутри той же грани
+  return faceObj;
+}
+
+function findFaceAt(x, y, preferLayer = null) {
+  // Сначала предпочитаем активный слой, потом остальные
+  for (let pass = 0; pass < 2; pass++) {
+    for (const f of ALL_FACES) {
+      if (pass === 0 && preferLayer && preferLayer !== 'all' && f.layer !== preferLayer) continue;
+      if (pass === 1 && preferLayer && preferLayer !== 'all' && f.layer === preferLayer) continue;
+      if (x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h) return f;
+    }
+  }
+  return null;
+}
+
+function findMainBoxAt(x, y, preferLayer = null) {
+  for (let pass = 0; pass < 2; pass++) {
+    for (const b of MAIN_BOXES) {
+      if (pass === 0 && preferLayer && preferLayer !== 'all' && b.layer !== preferLayer) continue;
+      if (pass === 1 && preferLayer && preferLayer !== 'all' && b.layer === preferLayer) continue;
+      if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return b;
+    }
+  }
+  return null;
+}
+
+/* =========================================================
+   4. 2D-РЕДАКТОР (высокое разрешение, без размытия)
+   ========================================================= */
+const editor = document.getElementById('editor');
+const ctx = editor.getContext('2d');
+
+let VIEW_SIZE = 512;
+function setZoom(size) {
+  size = Math.max(256, Math.min(704, Math.round(size / 64) * 64));
+  VIEW_SIZE = size;
+  editor.width = editor.height = size;
+  editor.style.width = editor.style.height = size + 'px';
+  document.getElementById('zoom').value = size;
+  document.getElementById('zoom-val').textContent = size + 'px';
+  redrawAll();
+}
+
+function redrawAll() {
+  const W = editor.width;
+  const ps = W / SKIN_SIZE;
+  ctx.imageSmoothingEnabled = false;
+
+  // 1. Шахматный фон
+  ctx.drawImage(checkerCanvas, 0, 0, SKIN_SIZE, SKIN_SIZE, 0, 0, W, W);
+
+  // 2. Пиксели скина
+  ctx.drawImage(dataCanvas, 0, 0, SKIN_SIZE, SKIN_SIZE, 0, 0, W, W);
+
+  // Подсветка активного слоя одежды
+  if (state.layer === 'overlay') {
+    ctx.fillStyle = 'rgba(180, 110, 255, 0.06)';
+    ctx.fillRect(0, 0, W, W);
+  }
+
+  // 3. Сетка
+  if (document.getElementById('show-grid').checked) {
+    // Тонкая сетка по 1 пикселю
+    ctx.strokeStyle = 'rgba(255,255,255,0.055)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < SKIN_SIZE; i++) {
+      const p = Math.round(i * ps) + 0.5;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, W); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(W, p); ctx.stroke();
+    }
+    // Сетка по 8 пикселей
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    for (let i = 8; i < SKIN_SIZE; i += 8) {
+      const p = Math.round(i * ps) + 0.5;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, W); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(W, p); ctx.stroke();
+    }
+  }
+
+  // 4. Гиды областей
   if (document.getElementById('show-guides').checked) {
-    ctx.strokeStyle = 'rgba(142,224,106,.55)';
-    ctx.lineWidth = 0.5;
-    const regions = [
-      [0,0,32,16],[0,16,16,32],[16,16,40,32],[40,16,56,32],
-      [16,48,32,64],[32,48,48,64]
-    ];
-    regions.forEach(([x0,y0,x1,y1]) => {
-      ctx.strokeRect(x0+0.25, y0+0.25, x1-x0-0.5, y1-y0-0.5);
-    });
+    ctx.save();
+    for (const box of MAIN_BOXES) {
+      const isActive =
+        state.layer === 'all' ||
+        state.layer === box.layer;
+      let strokeColor;
+      if (box.layer === 'base') {
+        strokeColor = isActive ? 'rgba(142,224,106,0.95)' : 'rgba(142,224,106,0.22)';
+      } else {
+        strokeColor = isActive ? 'rgba(208,122,255,0.95)' : 'rgba(208,122,255,0.22)';
+      }
+
+      // Рамка детали
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = isActive ? 2 : 1;
+      ctx.strokeRect(
+        Math.round(box.x * ps) + 1,
+        Math.round(box.y * ps) + 1,
+        Math.round(box.w * ps) - 2,
+        Math.round(box.h * ps) - 2
+      );
+
+      // Подграни (тонко)
+      for (const f of ALL_FACES) {
+        if (f.part === box.part && f.layer === box.layer) {
+          ctx.strokeStyle = isActive ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(
+            Math.round(f.x * ps) + 0.5,
+            Math.round(f.y * ps) + 0.5,
+            Math.round(f.w * ps) - 1,
+            Math.round(f.h * ps) - 1
+          );
+        }
+      }
+
+      // Подпись
+      if (isActive) {
+        const fs = Math.max(9, Math.min(12, ps * 1.4));
+        ctx.font = `700 ${fs}px -apple-system, sans-serif`;
+        const text = box.label;
+        const tw = ctx.measureText(text).width;
+        const lx = Math.round(box.x * ps) + 4;
+        const ly = Math.round(box.y * ps) + 4;
+        ctx.fillStyle = 'rgba(0,0,0,0.62)';
+        ctx.fillRect(lx - 2, ly - 1, tw + 8, fs + 5);
+        ctx.fillStyle = box.layer === 'base' ? '#8ee06a' : '#d896ff';
+        ctx.fillText(text, lx + 2, ly + fs);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Подсветка курсора (крестик) — необязательно, оставим простоту
+}
+
+/* =========================================================
+   5. ИСТОРИЯ (undo / redo) через ImageData — мгновенно
+   ========================================================= */
+function snapshot() {
+  return dataCtx.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE);
+}
+function pushHistory() {
+  state.history = state.history.slice(0, state.historyIndex + 1);
+  state.history.push(snapshot());
+  if (state.history.length > state.maxHistory) state.history.shift();
+  state.historyIndex = state.history.length - 1;
+}
+function restoreHistory() {
+  const snap = state.history[state.historyIndex];
+  if (!snap) return;
+  dataCtx.putImageData(snap, 0, 0);
+  redrawAll();
+  updatePreview();
+}
+function undo() {
+  if (state.historyIndex > 0) {
+    state.historyIndex--;
+    restoreHistory();
+    showToast('Отменено');
+  }
+}
+function redo() {
+  if (state.historyIndex < state.history.length - 1) {
+    state.historyIndex++;
+    restoreHistory();
+    showToast('Повторено');
   }
 }
 
 /* =========================================================
-   3. ИСТОРИЯ (undo/redo) — хранит dataCanvas
+   6. РИСОВАНИЕ ПО ПИКСЕЛЯМ (с зеркалом)
    ========================================================= */
-function saveHistory() {
-  state.history = state.history.slice(0, state.historyIndex + 1);
-  state.history.push(dataCanvas.toDataURL('image/png'));
-  if (state.history.length > state.maxHistory) state.history.shift();
-  state.historyIndex = state.history.length - 1;
-  updateUndoCounter();
+function paintPixelDirect(x, y, hex) {
+  if (x < 0 || x >= SKIN_SIZE || y < 0 || y >= SKIN_SIZE) return;
+  if (hex === null) {
+    dataCtx.clearRect(x, y, 1, 1);
+  } else {
+    dataCtx.fillStyle = hex;
+    dataCtx.fillRect(x, y, 1, 1);
+  }
 }
-function updateUndoCounter() {
-  document.getElementById('undo-stack').textContent =
-    `[${state.historyIndex+1}/${state.history.length}]`;
+
+function applyPixelWithMirror(x, y, hex, preferLayer) {
+  paintPixelDirect(x, y, hex);
+  if (!state.mirror) return;
+
+  const face = findFaceAt(x, y, preferLayer);
+  if (!face) return;
+
+  const targetFace = getMirrorFace(face);
+  const lx = x - face.x;
+  const ly = y - face.y;
+
+  // Горизонтальное отражение внутри целевой грани
+  const tx = targetFace.x + (targetFace.w - 1 - Math.round(lx * (targetFace.w - 1) / Math.max(1, face.w - 1)));
+  const ty = targetFace.y + Math.round(ly * (targetFace.h - 1) / Math.max(1, face.h - 1));
+
+  if (!(tx === x && ty === y)) {
+    paintPixelDirect(tx, ty, hex);
+  }
 }
-function restoreFromHistory() {
-  const url = state.history[state.historyIndex];
-  if (!url) return;
-  const img = new Image();
-  img.onload = () => {
-    dataCtx.clearRect(0, 0, 64, 64);
-    dataCtx.drawImage(img, 0, 0, 64, 64);
-    redrawAll();
-    updatePreview();
-    updateUndoCounter();
-  };
-  img.src = url;
+
+function paintLine(x0, y0, x1, y1, hex, preferLayer) {
+  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx - dy;
+  while (true) {
+    applyPixelWithMirror(x0, y0, hex, preferLayer);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 > -dy) { err -= dy; x0 += sx; }
+    if (e2 < dx) { err += dx; y0 += sy; }
+  }
 }
-function undo() { if (state.historyIndex > 0) { state.historyIndex--; restoreFromHistory(); } }
-function redo() { if (state.historyIndex < state.history.length - 1) { state.historyIndex++; restoreFromHistory(); } }
 
 /* =========================================================
-   4. ИНСТРУМЕНТЫ
+   7. ЗАЛИВКА (в пределах детали / всего канваса)
+   ========================================================= */
+function floodFill(x, y, hex, erase) {
+  if (x < 0 || x >= SKIN_SIZE || y < 0 || y >= SKIN_SIZE) return;
+
+  // Ограничиваем заливку рамками детали, чтобы не залить весь пустой лист
+  const box = findMainBoxAt(x, y, state.layer);
+  const x0 = box ? box.x : 0;
+  const y0 = box ? box.y : 0;
+  const x1 = box ? box.x + box.w : SKIN_SIZE;
+  const y1 = box ? box.y + box.h : SKIN_SIZE;
+
+  const img = dataCtx.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE);
+  const d = img.data;
+  const idx = (y * SKIN_SIZE + x) * 4;
+  const tr = d[idx], tg = d[idx + 1], tb = d[idx + 2], ta = d[idx + 3];
+
+  let nr = 0, ng = 0, nb = 0, na = 0;
+  if (!erase) {
+    nr = parseInt(hex.slice(1, 3), 16);
+    ng = parseInt(hex.slice(3, 5), 16);
+    nb = parseInt(hex.slice(5, 7), 16);
+    na = 255;
+  }
+
+  if (tr === nr && tg === ng && tb === nb && ta === na) return;
+
+  const stack = [[x, y]];
+  const seen = new Uint8Array(SKIN_SIZE * SKIN_SIZE);
+
+  while (stack.length) {
+    const [px, py] = stack.pop();
+    if (px < x0 || px >= x1 || py < y0 || py >= y1) continue;
+    const k = py * SKIN_SIZE + px;
+    if (seen[k]) continue;
+    seen[k] = 1;
+    const pi = k * 4;
+    if (d[pi] !== tr || d[pi + 1] !== tg || d[pi + 2] !== tb || d[pi + 3] !== ta) continue;
+
+    d[pi] = nr; d[pi + 1] = ng; d[pi + 2] = nb; d[pi + 3] = na;
+    stack.push([px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]);
+  }
+  dataCtx.putImageData(img, 0, 0);
+}
+
+/* =========================================================
+   8. ПИПЕТКА
+   ========================================================= */
+function pickColorAt(x, y) {
+  if (x < 0 || x >= SKIN_SIZE || y < 0 || y >= SKIN_SIZE) return;
+  const d = dataCtx.getImageData(x, y, 1, 1).data;
+  if (d[3] === 0) {
+    showToast('Прозрачный пиксель');
+    return;
+  }
+  setColorRGB(d[0], d[1], d[2]);
+  addRecent(state.colorHex);
+  showToast('Цвет взят: ' + state.colorHex);
+}
+
+/* =========================================================
+   9. ЦВЕТОВОЙ РЕДАКТОР (HSV + RGB + HEX + свотчи)
+   ========================================================= */
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  const s = max === 0 ? 0 : d / max;
+  const v = max;
+  return { h, s, v };
+}
+function hsvToRgb(h, s, v) {
+  const c = v * s;
+  const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+  const m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; }
+  else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+}
+function hexToRgb(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16)
+  ];
+}
+
+const svCanvas = document.getElementById('sv-canvas');
+const svCtx = svCanvas.getContext('2d');
+const svCursor = document.getElementById('sv-cursor');
+const hueSlider = document.getElementById('hue-slider');
+
+let syncingColor = false;
+
+function drawSVGradient() {
+  const W = svCanvas.width, H = svCanvas.height;
+  const [hr, hg, hb] = hsvToRgb(state.hsv.h, 1, 1);
+  for (let y = 0; y < H; y++) {
+    const v = 1 - y / (H - 1);
+    const grad = svCtx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, `rgb(${Math.round(255 * v)},${Math.round(255 * v)},${Math.round(255 * v)})`);
+    grad.addColorStop(1, `rgb(${Math.round(hr * v)},${Math.round(hg * v)},${Math.round(hb * v)})`);
+    svCtx.fillStyle = grad;
+    svCtx.fillRect(0, y, W, 1);
+  }
+}
+
+function syncColorUI(skipInputs = false) {
+  syncingColor = true;
+  const hex = state.colorHex;
+  document.getElementById('color-big').style.background = hex;
+  if (!skipInputs) {
+    document.getElementById('hex-input').value = hex;
+    document.getElementById('r-slider').value = state.rgb.r;
+    document.getElementById('g-slider').value = state.rgb.g;
+    document.getElementById('b-slider').value = state.rgb.b;
+    hueSlider.value = Math.round(state.hsv.h);
+  }
+  document.getElementById('r-val').textContent = state.rgb.r;
+  document.getElementById('g-val').textContent = state.rgb.g;
+  document.getElementById('b-val').textContent = state.rgb.b;
+  document.getElementById('rgb-label').textContent =
+    `rgb(${state.rgb.r}, ${state.rgb.g}, ${state.rgb.b})`;
+
+  // Позиция курсора SV
+  svCursor.style.left = (state.hsv.s * 100) + '%';
+  svCursor.style.top = ((1 - state.hsv.v) * 100) + '%';
+
+  // Активный свотч
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.classList.toggle('active', sw.dataset.color === hex);
+  });
+
+  syncingColor = false;
+}
+
+function setColorRGB(r, g, b, updateSVGradient = true) {
+  r = Math.max(0, Math.min(255, Math.round(r)));
+  g = Math.max(0, Math.min(255, Math.round(g)));
+  b = Math.max(0, Math.min(255, Math.round(b)));
+  state.rgb = { r, g, b };
+  state.colorHex = rgbToHex(r, g, b);
+  state.hsv = rgbToHsv(r, g, b);
+  if (updateSVGradient) drawSVGradient();
+  syncColorUI();
+}
+
+function setColorHex(hex) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return;
+  setColorRGB(rgb[0], rgb[1], rgb[2]);
+}
+
+function setColorHSV(h, s, v) {
+  h = ((h % 360) + 360) % 360;
+  s = Math.max(0, Math.min(1, s));
+  v = Math.max(0, Math.min(1, v));
+  state.hsv = { h, s, v };
+  const [r, g, b] = hsvToRgb(h, s, v);
+  state.rgb = { r, g, b };
+  state.colorHex = rgbToHex(r, g, b);
+  syncColorUI();
+}
+
+// SV-квадрат: клик/перетаскивание
+function handleSV(e) {
+  const rect = svCanvas.getBoundingClientRect();
+  const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+  setColorHSV(state.hsv.h, x, 1 - y);
+}
+let svDragging = false;
+svCanvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  svDragging = true;
+  svCanvas.setPointerCapture(e.pointerId);
+  handleSV(e);
+});
+svCanvas.addEventListener('pointermove', e => {
+  if (svDragging) handleSV(e);
+});
+svCanvas.addEventListener('pointerup', () => { svDragging = false; });
+svCanvas.addEventListener('pointercancel', () => { svDragging = false; });
+
+// Hue-слайдер
+hueSlider.oninput = () => {
+  if (syncingColor) return;
+  setColorHSV(parseFloat(hueSlider.value), state.hsv.s, state.hsv.v);
+  drawSVGradient();
+};
+
+// HEX input
+document.getElementById('hex-input').oninput = e => {
+  let v = e.target.value.trim().toLowerCase();
+  if (!v.startsWith('#')) v = '#' + v;
+  if (/^#[0-9a-f]{6}$/.test(v)) {
+    setColorHex(v);
+  }
+};
+document.getElementById('hex-input').onblur = e => {
+  e.target.value = state.colorHex;
+};
+
+// RGB слайдеры
+['r', 'g', 'b'].forEach(ch => {
+  document.getElementById(ch + '-slider').oninput = e => {
+    if (syncingColor) return;
+    const val = parseInt(e.target.value, 10);
+    if (ch === 'r') setColorRGB(val, state.rgb.g, state.rgb.b);
+    else if (ch === 'g') setColorRGB(state.rgb.r, val, state.rgb.b);
+    else setColorRGB(state.rgb.r, state.rgb.g, val);
+  };
+});
+
+// Кнопки светлее / темнее
+document.getElementById('shade-light').onclick = () => {
+  const v = Math.min(1, state.hsv.v + 0.1);
+  setColorHSV(state.hsv.h, state.hsv.s, v);
+};
+document.getElementById('shade-dark').onclick = () => {
+  const v = Math.max(0, state.hsv.v - 0.1);
+  setColorHSV(state.hsv.h, state.hsv.s, v);
+};
+
+/* ---- Палитра ---- */
+const PALETTE_GROUPS = [
+  // Классические цвета Minecraft (шерсть/красители)
+  ['#f9fffe','#cacaca','#8b8b8b','#474f52','#1d1d21','#b02e26','#f9801d','#fed83d','#80c71f','#5e7c16','#3ab3da','#3c44aa','#8932b8','#c74ebd','#f38baa','#835432'],
+  // Тона кожи
+  ['#ffe2c4','#f8d8b8','#e8b890','#d8a878','#c89868','#b88858','#a87848','#886038','#684828','#4a321a'],
+  // Волосы
+  ['#1a1a1a','#2a2a2a','#3a2a1a','#5a3a1a','#8a6141','#b08b52','#d8b878','#ffe0a0','#e8e8e8','#d87a2a','#c83a3a','#8a3ab8'],
+  // Природа / трава / камни / вода
+  ['#2a5a1a','#3d7a2a','#4a8a30','#5ea03c','#6eb048','#8ee06a','#3060c0','#2b64b8','#4a8ad8','#6ab0f0','#90d0ff','#4cf0ff','#00e0e0'],
+  // Тёмные / металлы / акценты
+  ['#0a0a0a','#1f1f1f','#333333','#505050','#707070','#8d8d8d','#a8a8a8','#c8c8c8','#dcdcdc','#ffffff','#ffaa00','#ffd700','#ff9020','#e05a5a','#ff8080','#c05aff','#e07a8a'],
+];
+
+const paletteEl = document.getElementById('palette');
+PALETTE_GROUPS.forEach((group, gi) => {
+  group.forEach(col => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    sw.style.background = col;
+    sw.dataset.color = col;
+    sw.title = col;
+    sw.onclick = () => {
+      setColorHex(col);
+      addRecent(col);
+    };
+    paletteEl.appendChild(sw);
+  });
+});
+
+function renderRecent() {
+  const el = document.getElementById('recent');
+  el.innerHTML = '';
+  state.recent.forEach(hex => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    sw.style.background = hex;
+    sw.dataset.color = hex;
+    sw.title = hex;
+    sw.onclick = () => setColorHex(hex);
+    el.appendChild(sw);
+  });
+  syncColorUI(true);
+}
+function addRecent(hex) {
+  const i = state.recent.indexOf(hex);
+  if (i >= 0) state.recent.splice(i, 1);
+  state.recent.unshift(hex);
+  if (state.recent.length > 14) state.recent.length = 14;
+  try { localStorage.setItem('mc_skin_recent_v2', JSON.stringify(state.recent)); } catch (e) {}
+  renderRecent();
+}
+
+/* =========================================================
+   10. ИНСТРУМЕНТЫ / 2D-ВЗАИМОДЕЙСТВИЕ
    ========================================================= */
 function setTool(t) {
   if (t === 'mirror') {
@@ -295,454 +953,861 @@ document.querySelectorAll('.tool[data-action]').forEach(el => {
   el.onclick = () => el.dataset.action === 'undo' ? undo() : redo();
 });
 
-/* =========================================================
-   5. ЦВЕТ — палитра, recent, hex, rgb
-   ========================================================= */
-const paletteGroups = [
-  // Тоны кожи
-  ['#fbe2c5','#f8d8b8','#e8b890','#d8a878','#c89868','#b88858','#a87848','#886038','#684828'],
-  // Волосы
-  ['#1a1a1a','#2a2a2a','#3a2a1a','#5a3a1a','#8a6141','#b08b52','#d8b878','#ffe0a0','#e8e8e8'],
-  // Трава/листва
-  ['#2a5a1a','#3d7a2a','#4a8a30','#5ea03c','#6eb048','#8ee06a'],
-  // Камни
-  ['#3a3a3a','#505050','#707070','#8d8d8d','#a0a0a0','#c8c8c8','#dcdcdc','#ffffff'],
-  // Синий
-  ['#1a3a6a','#2b64b8','#4a8ad8','#6ab0f0','#90d0ff'],
-  // Красный
-  ['#8c2a2a','#a04a3a','#c83a3a','#e05a5a','#ff8080'],
-  // Жёлтый
-  ['#ffaa00','#ffd700','#ffe27a','#ff9020','#ffb84a'],
-  // Фиолетовый/розовый
-  ['#5a2a7a','#8a3ab8','#c05aff','#e07a8a','#ffb8c8'],
-  // Дерево
-  ['#3a2a10','#5a3a10','#6b4a2a','#8a6141','#a0784a','#b08b52'],
-  // Специальные
-  ['#4cf0ff','#00e0e0','#a8f8ff','#2a9aaa','#0088aa'],
-];
-const paletteEl = document.getElementById('palette');
-paletteGroups.forEach(group => {
-  group.forEach(col => {
-    const s = document.createElement('div');
-    s.className = 'swatch';
-    s.style.background = col;
-    s.dataset.color = col;
-    s.onclick = () => setColor(col);
-    paletteEl.appendChild(s);
-  });
-});
-function renderRecent() {
-  const el = document.getElementById('recent');
-  el.innerHTML = '';
-  state.recent.forEach(hex => {
-    const s = document.createElement('div');
-    s.className = 'swatch';
-    s.style.background = hex;
-    s.dataset.color = hex;
-    s.title = hex;
-    s.onclick = () => setColor(hex);
-    el.appendChild(s);
-  });
-}
-function addRecent(hex) {
-  const i = state.recent.indexOf(hex);
-  if (i >= 0) state.recent.splice(i, 1);
-  state.recent.unshift(hex);
-  if (state.recent.length > 16) state.recent.length = 16;
-  try { localStorage.setItem('mc_skin_recent', JSON.stringify(state.recent)); } catch(e){}
-  renderRecent();
-}
-renderRecent();
-
-function setColor(hex) {
-  hex = hex.toLowerCase();
-  if (!/^#[0-9a-f]{6}$/.test(hex)) return;
-  state.color = hex;
-  document.getElementById('color-big').style.background = hex;
-  document.getElementById('hex-input').value = hex;
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  document.getElementById('r-slider').value = r;
-  document.getElementById('g-slider').value = g;
-  document.getElementById('b-slider').value = b;
-  document.getElementById('r-val').textContent = r;
-  document.getElementById('g-val').textContent = g;
-  document.getElementById('b-val').textContent = b;
-  document.querySelectorAll('.swatch').forEach(s => {
-    s.classList.toggle('active', s.dataset.color === hex);
-  });
-}
-document.getElementById('hex-input').oninput = e => {
-  let v = e.target.value.trim().toLowerCase();
-  if (!v.startsWith('#')) v = '#' + v;
-  if (/^#[0-9a-f]{6}$/.test(v)) setColor(v);
-};
-['r', 'g', 'b'].forEach(c => {
-  document.getElementById(c + '-slider').oninput = () => {
-    const r = document.getElementById('r-slider').value;
-    const g = document.getElementById('g-slider').value;
-    const b = document.getElementById('b-slider').value;
-    setColor('#' + [r, g, b].map(x => (+x).toString(16).padStart(2, '0')).join(''));
-  };
-});
-setColor('#5ea03c');
-
-/* =========================================================
-   6. РИСОВАНИЕ
-   ========================================================= */
-function getPixel(e) {
-  const r = editor.getBoundingClientRect();
-  const cx = e.touches ? e.touches[0].clientX : e.clientX;
-  const cy = e.touches ? e.touches[0].clientY : e.clientY;
-  return [Math.floor((cx - r.left) / r.width * 64),
-          Math.floor((cy - r.top) / r.height * 64)];
-}
-function putPixel(x, y, hex) {
-  if (x < 0 || x >= 64 || y < 0 || y >= 64) return;
-  dataCtx.fillStyle = hex;
-  dataCtx.fillRect(x, y, 1, 1);
-  if (state.mirror) {
-    const mx = 63 - x;
-    if (mx >= 0 && mx < 64 && mx !== x) {
-      dataCtx.fillRect(mx, y, 1, 1);
-    }
-  }
-}
-function paintLine(x0, y0, x1, y1, hex) {
-  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
-  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-  let err = dx - dy;
-  while (true) {
-    putPixel(x0, y0, hex);
-    if (x0 === x1 && y0 === y1) break;
-    const e2 = 2 * err;
-    if (e2 > -dy) { err -= dy; x0 += sx; }
-    if (e2 < dx) { err += dx; y0 += sy; }
-  }
-}
-function floodFill(x, y) {
-  if (x < 0 || x >= 64 || y < 0 || y >= 64) return;
-  const img = dataCtx.getImageData(0, 0, 64, 64);
-  const d = img.data;
-  const idx = (y * 64 + x) * 4;
-  const tr = d[idx], tg = d[idx+1], tb = d[idx+2], ta = d[idx+3];
-  const r = parseInt(state.color.slice(1, 3), 16);
-  const g = parseInt(state.color.slice(3, 5), 16);
-  const b = parseInt(state.color.slice(5, 7), 16);
-  if (tr === r && tg === g && tb === b && ta === 255) return;
-  const stack = [[x, y]];
-  const seen = new Uint8Array(64 * 64);
-  while (stack.length) {
-    const [px, py] = stack.pop();
-    if (px < 0 || px >= 64 || py < 0 || py >= 64) continue;
-    const k = py * 64 + px;
-    if (seen[k]) continue;
-    seen[k] = 1;
-    const pi = k * 4;
-    if (d[pi] !== tr || d[pi+1] !== tg || d[pi+2] !== tb || d[pi+3] !== ta) continue;
-    d[pi] = r; d[pi+1] = g; d[pi+2] = b; d[pi+3] = 255;
-    stack.push([px+1, py], [px-1, py], [px, py+1], [px, py-1]);
-  }
-  dataCtx.putImageData(img, 0, 0);
-  if (state.mirror) {
-    // Простое зеркало — повторить заливку в зеркальной позиции
-    const mx = 63 - x;
-    if (mx !== x) floodFill(mx, y);
-  }
-}
-function pickColor(x, y) {
-  if (x < 0 || x >= 64 || y < 0 || y >= 64) return;
-  const d = dataCtx.getImageData(x, y, 1, 1).data;
-  const hex = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-  setColor(hex);
-  addRecent(hex);
+function getSkinPixelFromEvent(e) {
+  const rect = editor.getBoundingClientRect();
+  const x = Math.floor((e.clientX - rect.left) / rect.width * SKIN_SIZE);
+  const y = Math.floor((e.clientY - rect.top) / rect.height * SKIN_SIZE);
+  return [x, y];
 }
 
-let painting = false, eraseMode = false;
-let lastX = -1, lastY = -1;
-function startPaint(e) {
-  const [x, y] = getPixel(e);
-  if (state.tool === 'pick') { pickColor(x, y); return; }
-  if (state.tool === 'fill') {
-    floodFill(x, y);
-    redrawAll(); updatePreview(); saveHistory();
+let drawing2D = false;
+let last2D = [-1, -1];
+let strokeErase = false;
+
+function startStroke2D(e) {
+  const [x, y] = getSkinPixelFromEvent(e);
+  if (state.tool === 'pick') {
+    pickColorAt(x, y);
     return;
   }
-  painting = true;
-  eraseMode = (state.tool === 'eraser');
-  lastX = x; lastY = y;
-  paintLine(x, y, x, y, eraseMode ? '#3a3a3a' : state.color);
-  redrawAll(); updatePreview();
+  if (state.tool === 'fill') {
+    floodFill(x, y, state.colorHex, false);
+    pushHistory();
+    redrawAll();
+    updatePreview();
+    return;
+  }
+  drawing2D = true;
+  strokeErase = (state.tool === 'eraser');
+  last2D = [x, y];
+  applyPixelWithMirror(x, y, strokeErase ? null : state.colorHex, state.layer);
+  redrawAll();
+  updatePreview();
 }
-function movePaint(e) {
-  if (!painting) return;
-  const [x, y] = getPixel(e);
-  paintLine(lastX, lastY, x, y, eraseMode ? '#3a3a3a' : state.color);
-  lastX = x; lastY = y;
-  redrawAll(); updatePreview();
+
+function moveStroke2D(e) {
+  if (!drawing2D) return;
+  const [x, y] = getSkinPixelFromEvent(e);
+  if (x === last2D[0] && y === last2D[1]) return;
+  paintLine(last2D[0], last2D[1], x, y, strokeErase ? null : state.colorHex, state.layer);
+  last2D = [x, y];
+  redrawAll();
+  updatePreview();
 }
-function endPaint() {
-  if (painting) {
-    painting = false;
-    saveHistory();
-    if (state.tool === 'pencil') addRecent(state.color);
+
+function endStroke2D() {
+  if (drawing2D) {
+    drawing2D = false;
+    if (!strokeErase) addRecent(state.colorHex);
+    pushHistory();
   }
 }
-editor.addEventListener('mousedown', e => { if (e.button === 0) { e.preventDefault(); startPaint(e); } });
-editor.addEventListener('mousemove', movePaint);
-window.addEventListener('mouseup', endPaint);
-editor.addEventListener('contextmenu', e => e.preventDefault());
-editor.addEventListener('touchstart', e => { e.preventDefault(); startPaint(e); }, {passive:false});
-editor.addEventListener('touchmove', e => { e.preventDefault(); movePaint(e); }, {passive:false});
-editor.addEventListener('touchend', endPaint);
 
-/* =========================================================
-   7. ЗУМ + СЕТКА
-   ========================================================= */
+editor.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  editor.setPointerCapture(e.pointerId);
+  startStroke2D(e);
+});
+editor.addEventListener('pointermove', e => {
+  // Статус-бар
+  const [x, y] = getSkinPixelFromEvent(e);
+  if (x >= 0 && x < SKIN_SIZE && y >= 0 && y < SKIN_SIZE) {
+    const f = findFaceAt(x, y, state.layer);
+    const box = findMainBoxAt(x, y, state.layer);
+    const layerName = box ? (box.layer === 'base' ? 'Основа' : 'Одежда') : '—';
+    document.getElementById('status-bar').textContent =
+      `X: ${x} Y: ${y} · ${box ? box.label : 'вне области'} (${layerName})`;
+  } else {
+    document.getElementById('status-bar').textContent = 'Курсор: вне области';
+  }
+  moveStroke2D(e);
+});
+editor.addEventListener('pointerup', e => {
+  endStroke2D();
+});
+editor.addEventListener('pointercancel', () => { endStroke2D(); });
+editor.addEventListener('contextmenu', e => e.preventDefault());
+editor.addEventListener('pointerleave', () => {
+  document.getElementById('status-bar').textContent = 'Курсор: вне области';
+});
+
+// Зум
 document.getElementById('zoom').oninput = e => {
-  const v = e.target.value + 'px';
-  editor.style.width = v;
-  editor.style.height = v;
-  document.getElementById('zoom-val').textContent = v;
+  setZoom(parseInt(e.target.value, 10));
 };
 document.getElementById('show-grid').onchange = redrawAll;
 document.getElementById('show-guides').onchange = redrawAll;
 
 /* =========================================================
-   8. 3D ПРЕВЬЮ
+   11. 3D-МОДЕЛЬ (UV-маппинг по вершинам, центр = торс)
    ========================================================= */
 const previewCanvas = document.getElementById('preview');
-const renderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-renderer.setClearColor(0x1a1a1a);
+const renderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x181818, 1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-camera.position.set(2.5, 2.0, 4.0);
-camera.lookAt(0, 1.0, 0);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+scene.add(new THREE.AmbientLight(0xffffff, 0.82));
 const dl1 = new THREE.DirectionalLight(0xffffff, 0.55); dl1.position.set(3, 5, 4); scene.add(dl1);
-const dl2 = new THREE.DirectionalLight(0xffffff, 0.25); dl2.position.set(-3, 2, -2); scene.add(dl2);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.28); dl2.position.set(-3, 2, -3); scene.add(dl2);
 
-const playerGroup = new THREE.Group();
-scene.add(playerGroup);
-
-// Текстура из dataCanvas (без overlay)
+// Текстура скина
 const skinTex = new THREE.CanvasTexture(dataCanvas);
+skinTex.flipY = false; // прямое соответствие: v=0 — верх канваса
 skinTex.magFilter = THREE.NearestFilter;
 skinTex.minFilter = THREE.NearestFilter;
 skinTex.generateMipmaps = false;
 skinTex.colorSpace = THREE.SRGBColorSpace;
 
-const skinMat = new THREE.MeshLambertMaterial({ map: skinTex });
+// Материалы
+const baseMat = new THREE.MeshLambertMaterial({
+  map: skinTex,
+  alphaTest: 0.05,
+  transparent: false,
+});
+const overlayMat = new THREE.MeshLambertMaterial({
+  map: skinTex,
+  alphaTest: 0.05,
+  transparent: true,
+  depthWrite: false,
+});
+const mannequinMat = new THREE.MeshBasicMaterial({
+  color: 0x3f3f55,
+  transparent: true,
+  opacity: 0.35,
+  depthWrite: false,
+});
 
-/* ---- UV mapping (MC 64×64) ---- */
-function makeSkinnedBox(w, h, d, bx, by) {
+// Пивот-группа (вращаем вокруг торса, он в (0,0,0) в пикселях)
+const pivotGroup = new THREE.Group();
+pivotGroup.scale.setScalar(SCALE);
+scene.add(pivotGroup);
+
+let baseMeshes = [];
+let overlayMeshes = [];
+let mannequinMeshes = [];
+
+/**
+ * Создаёт BoxGeometry с точным UV-маппингом под развёртку Minecraft 64×64.
+ * Геометрия в пикселях модели; texW/texH/texD — размеры на текстуре (для Alex: geomW=3, texW=4).
+ */
+function makeMCBox(geomW, geomH, geomD, u0, v0, texW, texH, texD, inflate = 0) {
+  const w = geomW + inflate * 2;
+  const h = geomH + inflate * 2;
+  const d = geomD + inflate * 2;
   const geo = new THREE.BoxGeometry(w, h, d);
+
+  const pos = geo.attributes.position;
+  const norm = geo.attributes.normal;
   const uv = geo.attributes.uv;
-  const S = 64;
-  const setFace = (fi, v0, v1, v2, v3) => {
-    const i = fi * 8;
-    uv.array[i]   = v0[0]/S; uv.array[i+1] = 1 - v0[1]/S;
-    uv.array[i+2] = v1[0]/S; uv.array[i+3] = 1 - v1[1]/S;
-    uv.array[i+4] = v2[0]/S; uv.array[i+5] = 1 - v2[1]/S;
-    uv.array[i+6] = v3[0]/S; uv.array[i+7] = 1 - v3[1]/S;
+
+  const S = SKIN_SIZE;
+
+  // UV-области граней
+  const rects = {
+    top:       { u: u0 + texD,             v: v0,     w: texW, h: texD },
+    bottom:    { u: u0 + texD + texW,      v: v0,     w: texW, h: texD },
+    rightSide: { u: u0,                    v: v0 + texD, w: texD, h: texH }, // -X (правая сторона персонажа)
+    front:     { u: u0 + texD,             v: v0 + texD, w: texW, h: texH }, // +Z
+    leftSide:  { u: u0 + texD + texW,      v: v0 + texD, w: texD, h: texH }, // +X (левая сторона)
+    back:      { u: u0 + texD + texW + texD, v: v0 + texD, w: texW, h: texH }, // -Z
   };
-  // MC layout: box at (bx,by), size (w,h,d). Faces in three.js order: +X,-X,+Y,-Y,+Z,-Z
-  setFace(0, [bx, by+d+h], [bx+d, by+d+h], [bx+d, by+d], [bx, by+d]);            // +X (right side region)
-  setFace(1, [bx+d+w, by+d+h], [bx+d+w+d, by+d+h], [bx+d+w+d, by+d], [bx+d+w, by+d]); // -X (left side region)
-  setFace(2, [bx+d, by+d], [bx+d+w, by+d], [bx+d+w, by], [bx+d, by]);            // +Y (top)
-  setFace(3, [bx+d+w, by+d], [bx+d+2*w, by+d], [bx+d+2*w, by], [bx+d+w, by]);    // -Y (bottom)
-  setFace(4, [bx+d, by+d+h], [bx+d+w, by+d+h], [bx+d+w, by+d], [bx+d, by+d]);    // +Z (front)
-  setFace(5, [bx+d+w+d, by+d+h], [bx+d+w+d+w, by+d+h], [bx+d+w+d+w, by+d], [bx+d+w+d, by+d]); // -Z (back)
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const nx = Math.round(norm.getX(i));
+    const ny = Math.round(norm.getY(i));
+    const nz = Math.round(norm.getZ(i));
+
+    // Нормализованные локальные координаты 0..1 на геометрии
+    const ux = (x / w + 0.5); // 0..1
+    const uy = (y / h + 0.5); // 0..1 снизу вверх
+    const uz = (z / d + 0.5); // 0..1
+
+    let r, lx, ly;
+
+    if (nz === 1) {
+      // +Z: Front
+      r = rects.front;
+      lx = ux * r.w;
+      ly = (1 - uy) * r.h;
+    } else if (nz === -1) {
+      // -Z: Back
+      r = rects.back;
+      lx = (1 - ux) * r.w;
+      ly = (1 - uy) * r.h;
+    } else if (nx === -1) {
+      // -X: RightSide (правая сторона персонажа)
+      r = rects.rightSide;
+      lx = uz * r.w;
+      ly = (1 - uy) * r.h;
+    } else if (nx === 1) {
+      // +X: LeftSide
+      r = rects.leftSide;
+      lx = (1 - uz) * r.w;
+      ly = (1 - uy) * r.h;
+    } else if (ny === 1) {
+      // +Y: Top
+      r = rects.top;
+      lx = ux * r.w;
+      ly = uz * r.h;
+    } else {
+      // -Y: Bottom
+      r = rects.bottom;
+      lx = ux * r.w;
+      ly = (1 - uz) * r.h;
+    }
+
+    uv.setXY(i, (r.u + lx) / S, (r.v + ly) / S);
+  }
   uv.needsUpdate = true;
   return geo;
 }
 
-// Head (0,0) 8×8×8
-const head = new THREE.Mesh(makeSkinnedBox(0.5, 0.5, 0.5, 0, 0), skinMat);
-head.position.y = 1.55; playerGroup.add(head);
-// Body (16,16) 8×12×4
-const body = new THREE.Mesh(makeSkinnedBox(0.5, 0.7, 0.3, 16, 16), skinMat);
-body.position.y = 1.0; playerGroup.add(body);
-// Right arm (40,16) 4×12×4 — правая рука = -X
-const rArm = new THREE.Mesh(makeSkinnedBox(0.15, 0.55, 0.15, 40, 16), skinMat);
-rArm.position.set(-0.325, 1.15, 0); playerGroup.add(rArm);
-// Left arm (32,48) 4×12×4 — левая рука = +X
-const lArm = new THREE.Mesh(makeSkinnedBox(0.15, 0.55, 0.15, 32, 48), skinMat);
-lArm.position.set(0.325, 1.15, 0); playerGroup.add(lArm);
-// Right leg (0,16)
-const rLeg = new THREE.Mesh(makeSkinnedBox(0.18, 0.65, 0.18, 0, 16), skinMat);
-rLeg.position.set(-0.15, 0.66, 0); playerGroup.add(rLeg);
-// Left leg (16,48)
-const lLeg = new THREE.Mesh(makeSkinnedBox(0.18, 0.65, 0.18, 16, 48), skinMat);
-lLeg.position.set(0.15, 0.66, 0); playerGroup.add(lLeg);
+function clearPivotGroup() {
+  while (pivotGroup.children.length) {
+    const c = pivotGroup.children.pop();
+    c.geometry?.dispose?.();
+  }
+  baseMeshes = [];
+  overlayMeshes = [];
+  mannequinMeshes = [];
+}
 
-let targetRotY = -0.4, targetRotX = 0;
-let rotY = -0.4, rotX = 0;
+function rebuild3DModel() {
+  clearPivotGroup();
+
+  const isAlex = state.model === 'alex';
+  const armW = isAlex ? 3 : 4;
+  const armX = isAlex ? 5.5 : 6;
+  const armTexW = 4; // UV-развёртка рук всегда 4px в стандарте 64×64
+
+  // Позиции в пикселях модели относительно центра торса (y=0):
+  // Голова: высота 8, центр +10 (от +6 до +14)
+  // Тело: высота 12, центр 0 (от -6 до +6)
+  // Руки: высота 12, центр 0 (от -6 до +6), X = ±armX
+  // Ноги: высота 12, центр -12 (от -18 до -6), X = ±2
+  const parts = [
+    { key: 'head',     w: 8,    h: 8,  d: 8, x: 0,     y: 10,  texW: 8 },
+    { key: 'body',     w: 8,    h: 12, d: 4, x: 0,     y: 0,   texW: 8 },
+    { key: 'rightArm', w: armW, h: 12, d: 4, x: -armX, y: 0,   texW: armTexW },
+    { key: 'leftArm',  w: armW, h: 12, d: 4, x: armX,  y: 0,   texW: armTexW },
+    { key: 'rightLeg', w: 4,    h: 12, d: 4, x: -2,    y: -12, texW: 4 },
+    { key: 'leftLeg',  w: 4,    h: 12, d: 4, x: 2,     y: -12, texW: 4 },
+  ];
+
+  for (const part of parts) {
+    const def = PARTS_DEF[part.key];
+
+    // --- Подложка (манекен), чуть меньше ---
+    const mGeo = makeMCBox(part.w, part.h, part.d, 0, 0, part.texW, part.h, part.d, -0.35);
+    const mMesh = new THREE.Mesh(mGeo, mannequinMat);
+    mMesh.position.set(part.x, part.y, 0);
+    mMesh.renderOrder = -2;
+    pivotGroup.add(mMesh);
+    mannequinMeshes.push(mMesh);
+
+    // --- База ---
+    const bGeo = makeMCBox(part.w, part.h, part.d, def.baseUV[0], def.baseUV[1], part.texW, part.h, part.d, 0);
+    const bMesh = new THREE.Mesh(bGeo, baseMat);
+    bMesh.position.set(part.x, part.y, 0);
+    bMesh.userData = { layer: 'base', part: part.key };
+    pivotGroup.add(bMesh);
+    baseMeshes.push(bMesh);
+
+    // --- Оверлей (одежда/второй слой) — чуть больше ---
+    const oGeo = makeMCBox(part.w, part.h, part.d, def.overlayUV[0], def.overlayUV[1], part.texW, part.h, part.d, 0.35);
+    const oMesh = new THREE.Mesh(oGeo, overlayMat);
+    oMesh.position.set(part.x, part.y, 0);
+    oMesh.userData = { layer: 'overlay', part: part.key };
+    oMesh.renderOrder = 1;
+    pivotGroup.add(oMesh);
+    overlayMeshes.push(oMesh);
+  }
+
+  updateLayer3DVisibility();
+}
+
+function updateLayer3DVisibility() {
+  const showOverlay = state.layer !== 'base';
+  overlayMeshes.forEach(m => m.visible = showOverlay);
+  baseMeshes.forEach(m => m.visible = true);
+
+  // При выборе слоя "Одежда" слегка притушим базу, чтобы оверлей выделялся
+  if (state.layer === 'overlay') {
+    baseMat.color.setScalar(0.8);
+  } else {
+    baseMat.color.setScalar(1);
+  }
+
+  const ind = document.getElementById('layer-indicator');
+  if (state.layer === 'overlay') {
+    ind.textContent = 'Слой 3D: Одежда';
+    ind.classList.remove('base');
+  } else if (state.layer === 'base') {
+    ind.textContent = 'Слой 3D: Основа';
+    ind.classList.add('base');
+  } else {
+    ind.textContent = 'Слой 3D: Всё';
+    ind.classList.remove('base');
+  }
+}
+
+// Тень под ногами
+{
+  const sc = document.createElement('canvas');
+  sc.width = sc.height = 128;
+  const sctx = sc.getContext('2d');
+  const grd = sctx.createRadialGradient(64, 64, 8, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(0,0,0,0.55)');
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  sctx.fillStyle = grd;
+  sctx.fillRect(0, 0, 128, 128);
+  const st = new THREE.CanvasTexture(sc);
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.2, 2.2),
+    new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = -18 * SCALE - 0.01;
+  scene.add(shadow);
+}
+
+/* ---- Камера и вращение ---- */
+function updateCamera() {
+  const dist = state.zoomDist;
+  // Камера смотрит на центр торса (0,0,0)
+  camera.position.set(0, 0.12, dist);
+  camera.lookAt(0, 0.0, 0);
+}
+
+function resizePreview() {
+  const right = document.getElementById('right');
+  const w = right.clientWidth || 400;
+  const h = right.clientHeight || 400;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resizePreview).observe(document.getElementById('right'));
+window.addEventListener('resize', resizePreview);
+setTimeout(resizePreview, 50);
 
 function updatePreview() {
   skinTex.needsUpdate = true;
 }
 
-function resizePreview() {
-  const rect = previewCanvas.getBoundingClientRect();
-  renderer.setSize(rect.width, rect.height, false);
-  camera.aspect = rect.width / rect.height;
-  camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
-}
-addEventListener('resize', resizePreview);
-setTimeout(resizePreview, 60);
-
-/* ---- ПКМ — вращать ---- */
-let rotating = false, lastMX = 0, lastMY = 0;
-previewCanvas.addEventListener('mousedown', e => {
-  if (e.button !== 2) return;
-  e.preventDefault();
-  rotating = true; lastMX = e.clientX; lastMY = e.clientY;
-});
-previewCanvas.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('mouseup', () => rotating = false);
-window.addEventListener('mousemove', e => {
-  if (!rotating) return;
-  targetRotY += (e.clientX - lastMX) * 0.01;
-  targetRotX += (e.clientY - lastMY) * 0.01;
-  targetRotX = Math.max(-0.6, Math.min(0.6, targetRotX));
-  lastMX = e.clientX; lastMY = e.clientY;
-});
-
-/* ---- Колесо — зум ---- */
-previewCanvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  const f = e.deltaY > 0 ? 1.12 : 0.89;
-  camera.position.multiplyScalar(f);
-  const len = camera.position.length();
-  if (len < 1.8) camera.position.setLength(1.8);
-  if (len > 14) camera.position.setLength(14);
-  camera.lookAt(0, 1.0, 0);
-}, { passive: false });
-
-function animate() {
+let animRunning = true;
+let lastT = performance.now();
+function animate(now) {
   requestAnimationFrame(animate);
-  rotY += (targetRotY - rotY) * 0.18;
-  rotX += (targetRotX - rotX) * 0.18;
-  playerGroup.rotation.y = rotY;
-  playerGroup.rotation.x = rotX;
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  if (state.autoRotate) {
+    state.targetRotY += dt * 1.1;
+  }
+
+  state.rotY += (state.targetRotY - state.rotY) * 0.16;
+  state.rotX += (state.targetRotX - state.rotX) * 0.16;
+
+  pivotGroup.rotation.y = state.rotY;
+  pivotGroup.rotation.x = state.rotX;
+
+  updateCamera();
   renderer.render(scene, camera);
 }
-animate();
+requestAnimationFrame(animate);
 
 /* =========================================================
-   9. СОХРАНЕНИЕ / ЗАГРУЗКА / АВТОСЕЙВ
+   12. 3D-ВЗАИМОДЕЙСТВИЕ (ПКМ вращает, ЛКМ рисует по модели)
    ========================================================= */
-document.getElementById('save').onclick = () => {
-  try { localStorage.setItem('mc_skin_editor_auto', dataCanvas.toDataURL()); } catch(e){}
+const raycaster = new THREE.Raycaster();
+const mouseNDC = new THREE.Vector2();
+
+function getRaycastHit(e) {
+  const rect = previewCanvas.getBoundingClientRect();
+  mouseNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouseNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouseNDC, camera);
+  pivotGroup.updateMatrixWorld(true);
+
+  // Выбираем целевой слой для 3D-рисования
+  let targets;
+  if (state.layer === 'overlay') targets = overlayMeshes;
+  else targets = baseMeshes;
+
+  const hits = raycaster.intersectObjects(targets, false);
+  if (!hits.length || !hits[0].uv) return null;
+  const uv = hits[0].uv;
+  const x = Math.max(0, Math.min(SKIN_SIZE - 1, Math.floor(uv.x * SKIN_SIZE)));
+  const y = Math.max(0, Math.min(SKIN_SIZE - 1, Math.floor(uv.y * SKIN_SIZE)));
+  return { x, y };
+}
+
+let rotating3D = false;
+let paint3D = false;
+let last3DPixel = [-1, -1];
+let lastPointerX = 0, lastPointerY = 0;
+
+previewCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+previewCanvas.addEventListener('pointerdown', e => {
+  previewCanvas.setPointerCapture(e.pointerId);
+  lastPointerX = e.clientX;
+  lastPointerY = e.clientY;
+
+  if (e.pointerType === 'touch') {
+    // На таче одним пальцем вращаем модель
+    rotating3D = true;
+    return;
+  }
+
+  if (e.button === 2) {
+    // ПКМ — вращение
+    rotating3D = true;
+    e.preventDefault();
+    return;
+  }
+
+  if (e.button === 0) {
+    // ЛКМ — рисование по 3D-модели
+    const hit = getRaycastHit(e);
+    if (hit) {
+      paint3D = true;
+      last3DPixel = [hit.x, hit.y];
+      previewCanvas.classList.add('painting');
+      applyPixelWithMirror(hit.x, hit.y, state.colorHex, state.layer);
+      redrawAll();
+      updatePreview();
+    }
+  }
+});
+
+previewCanvas.addEventListener('pointermove', e => {
+  if (rotating3D) {
+    const dx = e.clientX - lastPointerX;
+    const dy = e.clientY - lastPointerY;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    state.targetRotY += dx * 0.01;
+    state.targetRotX += dy * 0.01;
+    state.targetRotX = Math.max(-0.5, Math.min(0.5, state.targetRotX));
+    return;
+  }
+  if (paint3D) {
+    const hit = getRaycastHit(e);
+    if (hit) {
+      const [lx, ly] = last3DPixel;
+      if (hit.x !== lx || hit.y !== ly) {
+        // Если обе точки в одной грани — рисуем линию, иначе — только точку
+        const f1 = findFaceAt(lx, ly, state.layer);
+        const f2 = findFaceAt(hit.x, hit.y, state.layer);
+        const sameFace = f1 && f2 && f1.x === f2.x && f1.y === f2.y &&
+                         f1.w === f2.w && f1.h === f2.h && f1.layer === f2.layer;
+        if (sameFace) {
+          paintLine(lx, ly, hit.x, hit.y, state.colorHex, state.layer);
+        } else {
+          applyPixelWithMirror(hit.x, hit.y, state.colorHex, state.layer);
+        }
+        last3DPixel = [hit.x, hit.y];
+        redrawAll();
+        updatePreview();
+      }
+    }
+  }
+});
+
+function end3DInteraction() {
+  if (paint3D) {
+    paint3D = false;
+    previewCanvas.classList.remove('painting');
+    addRecent(state.colorHex);
+    pushHistory();
+  }
+  rotating3D = false;
+}
+previewCanvas.addEventListener('pointerup', end3DInteraction);
+previewCanvas.addEventListener('pointercancel', end3DInteraction);
+
+previewCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  state.zoomDist = Math.max(1.5, Math.min(8, state.zoomDist + (e.deltaY > 0 ? 0.35 : -0.35)));
+}, { passive: false });
+
+previewCanvas.addEventListener('dblclick', () => {
+  state.targetRotY = -0.45;
+  state.targetRotX = 0.08;
+  state.zoomDist = 3.3;
+  showToast('Камера сброшена');
+});
+
+/* ---- Кнопки управления 3D ---- */
+document.getElementById('view-reset').onclick = () => {
+  state.targetRotY = -0.45;
+  state.targetRotX = 0.08;
+  state.zoomDist = 3.3;
+};
+document.getElementById('view-front').onclick = () => {
+  state.targetRotY = 0;
+  state.targetRotX = 0;
+};
+document.getElementById('view-side').onclick = () => {
+  state.targetRotY = -Math.PI / 2;
+  state.targetRotX = 0;
+};
+document.getElementById('view-back').onclick = () => {
+  state.targetRotY = Math.PI;
+  state.targetRotX = 0;
+};
+document.getElementById('view-autorotate').onclick = e => {
+  state.autoRotate = !state.autoRotate;
+  e.currentTarget.classList.toggle('active', state.autoRotate);
+};
+
+/* =========================================================
+   13. ПРЕСЕТЫ (Стив / Алекс / Пусто)
+   ========================================================= */
+function fillRect(x, y, w, h, color) {
+  dataCtx.fillStyle = color;
+  dataCtx.fillRect(x, y, w, h);
+}
+
+function drawSteveSkin() {
+  dataCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
+
+  const skin = '#d8a878';
+  const skinDark = '#b88858';
+  const hair = '#3a2a1a';
+  const shirt = '#3ab0b8';
+  const shirtDark = '#2a8a92';
+  const pants = '#3a3ab8';
+  const shoes = '#585858';
+  const eyeWhite = '#ffffff';
+  const eyeBlue = '#3a3a9a';
+
+  // --- Голова (0,0,32,16) ---
+  // Заливаем всю голову тоном кожи
+  fillRect(0, 0, 32, 16, skin);
+
+  // Волосы: верх (8,0,8,8)
+  fillRect(8, 0, 8, 8, hair);
+  // Зад (24,8,8,8)
+  fillRect(24, 8, 8, 8, hair);
+  fillRect(24, 14, 8, 2, hair);
+
+  // Правый бок (0,8,8,8): верх 2px волосы
+  fillRect(0, 8, 8, 2, hair);
+  fillRect(0, 10, 2, 3, hair);
+
+  // Левый бок (16,8,8,8): верх 2px волосы
+  fillRect(16, 8, 8, 2, hair);
+  fillRect(22, 10, 2, 3, hair);
+
+  // Перед (8,8,8,8)
+  fillRect(8, 8, 8, 1, hair);
+  fillRect(8, 9, 2, 1, hair);
+  fillRect(14, 9, 2, 1, hair);
+
+  // Глаза: y=11
+  fillRect(9, 11, 2, 1, eyeWhite);
+  fillRect(13, 11, 2, 1, eyeWhite);
+  fillRect(10, 11, 1, 1, eyeBlue);
+  fillRect(13, 11, 1, 1, eyeBlue);
+
+  // Нос и рот (борода Стива)
+  fillRect(11, 12, 2, 1, skinDark);
+  fillRect(10, 13, 4, 1, '#5a3a1a');
+  fillRect(11, 14, 2, 1, '#5a3a1a');
+
+  // --- Тело (16,16,24,16) ---
+  fillRect(16, 16, 24, 16, shirt);
+  // Рубашка: верх (20,16,8,4) и низ (28,16,8,4)
+  fillRect(20, 16, 8, 4, shirt);
+  fillRect(28, 16, 8, 4, shirtDark);
+  // Бок (16,20,4,12) и (28,20,4,12) и перед/зад
+  fillRect(16, 20, 4, 12, shirtDark);
+  fillRect(28, 20, 4, 12, shirt);
+  fillRect(20, 20, 8, 12, shirt);
+  fillRect(32, 20, 8, 12, shirtDark);
+  // Воротник (кожа)
+  fillRect(20, 20, 8, 1, skin);
+
+  // --- Правая рука (40,16,16,16) ---
+  fillRect(40, 16, 16, 16, skin);
+  // Верх (44,16,4,4) — рукав
+  fillRect(44, 16, 4, 4, shirt);
+  // Низ (48,16,4,4) — кисть
+  fillRect(48, 16, 4, 4, skin);
+  // Бок/перед/зад/внутр (y=20..32)
+  fillRect(40, 20, 4, 4, shirt);
+  fillRect(40, 24, 4, 8, skin);
+  fillRect(44, 20, 4, 4, shirt);
+  fillRect(44, 24, 4, 8, skin);
+  fillRect(48, 20, 4, 4, shirt);
+  fillRect(48, 24, 4, 8, skinDark);
+  fillRect(52, 20, 4, 4, shirt);
+  fillRect(52, 24, 4, 8, skin);
+
+  // --- Левая рука (32,48,16,16) ---
+  fillRect(32, 48, 16, 16, skin);
+  fillRect(36, 48, 4, 4, shirt);
+  fillRect(40, 48, 4, 4, skin);
+  fillRect(32, 52, 4, 4, shirt);
+  fillRect(32, 56, 4, 8, skinDark);
+  fillRect(36, 52, 4, 4, shirt);
+  fillRect(36, 56, 4, 8, skin);
+  fillRect(40, 52, 4, 4, shirt);
+  fillRect(40, 56, 4, 8, skin);
+  fillRect(44, 52, 4, 4, shirt);
+  fillRect(44, 56, 4, 8, skin);
+
+  // --- Правая нога (0,16,16,16) ---
+  fillRect(0, 16, 16, 16, pants);
+  fillRect(4, 16, 4, 4, pants); // верх
+  fillRect(8, 16, 4, 4, shoes); // низ
+  fillRect(0, 20, 4, 10, pants);
+  fillRect(0, 30, 4, 2, shoes);
+  fillRect(4, 20, 4, 10, pants);
+  fillRect(4, 30, 4, 2, shoes);
+  fillRect(8, 20, 4, 10, pants);
+  fillRect(8, 30, 4, 2, shoes);
+  fillRect(12, 20, 4, 10, pants);
+  fillRect(12, 30, 4, 2, shoes);
+
+  // --- Левая нога (16,48,16,16) ---
+  fillRect(16, 48, 16, 16, pants);
+  fillRect(20, 48, 4, 4, pants);
+  fillRect(24, 48, 4, 4, shoes);
+  fillRect(16, 52, 4, 10, pants);
+  fillRect(16, 62, 4, 2, shoes);
+  fillRect(20, 52, 4, 10, pants);
+  fillRect(20, 62, 4, 2, shoes);
+  fillRect(24, 52, 4, 10, pants);
+  fillRect(24, 62, 4, 2, shoes);
+  fillRect(28, 52, 4, 10, pants);
+  fillRect(28, 62, 4, 2, shoes);
+}
+
+function drawAlexSkin() {
+  dataCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
+
+  const skin = '#f8d8b8';
+  const skinDark = '#d8a878';
+  const hair = '#d87a2a';
+  const tunic = '#4a8a3a';
+  const tunicDark = '#3a6a2a';
+  const pants = '#6b4a2a';
+  const shoes = '#4a3a2a';
+  const eyeWhite = '#ffffff';
+  const eyeGreen = '#3a8a3a';
+
+  // Голова
+  fillRect(0, 0, 32, 16, skin);
+  fillRect(8, 0, 8, 8, hair);
+  fillRect(24, 8, 8, 6, hair);
+  fillRect(24, 14, 8, 2, skin);
+  fillRect(0, 8, 8, 2, hair);
+  fillRect(16, 8, 8, 2, hair);
+  fillRect(8, 8, 8, 1, hair);
+  fillRect(8, 9, 3, 2, hair);
+  fillRect(13, 9, 3, 2, hair);
+
+  // Глаза
+  fillRect(9, 11, 2, 1, eyeWhite);
+  fillRect(13, 11, 2, 1, eyeWhite);
+  fillRect(10, 11, 1, 1, eyeGreen);
+  fillRect(13, 11, 1, 1, eyeGreen);
+  // Рот
+  fillRect(11, 13, 2, 1, skinDark);
+
+  // Тело — зелёная туника
+  fillRect(16, 16, 24, 16, tunic);
+  fillRect(28, 16, 8, 4, tunicDark);
+  fillRect(28, 20, 4, 12, tunic);
+  fillRect(32, 20, 8, 12, tunicDark);
+  fillRect(20, 20, 8, 1, skin);
+
+  // Руки (в развёртке 4px, в 3D — 3px)
+  fillRect(40, 16, 16, 16, skin);
+  fillRect(44, 16, 4, 4, tunic);
+  fillRect(48, 16, 4, 4, skin);
+  fillRect(40, 20, 4, 4, tunic);
+  fillRect(40, 24, 4, 8, skin);
+  fillRect(44, 20, 4, 4, tunic);
+  fillRect(44, 24, 4, 8, skin);
+  fillRect(48, 20, 4, 4, tunic);
+  fillRect(48, 24, 4, 8, skinDark);
+  fillRect(52, 20, 4, 4, tunic);
+  fillRect(52, 24, 4, 8, skin);
+
+  fillRect(32, 48, 16, 16, skin);
+  fillRect(36, 48, 4, 4, tunic);
+  fillRect(40, 48, 4, 4, skin);
+  fillRect(32, 52, 4, 4, tunic);
+  fillRect(32, 56, 4, 8, skinDark);
+  fillRect(36, 52, 4, 4, tunic);
+  fillRect(36, 56, 4, 8, skin);
+  fillRect(40, 52, 4, 4, tunic);
+  fillRect(40, 56, 4, 8, skin);
+  fillRect(44, 52, 4, 4, tunic);
+  fillRect(44, 56, 4, 8, skin);
+
+  // Ноги — коричневые штаны, ботинки
+  fillRect(0, 16, 16, 16, pants);
+  fillRect(4, 16, 4, 4, pants);
+  fillRect(8, 16, 4, 4, shoes);
+  fillRect(0, 20, 4, 9, pants);
+  fillRect(0, 29, 4, 3, shoes);
+  fillRect(4, 20, 4, 9, pants);
+  fillRect(4, 29, 4, 3, shoes);
+  fillRect(8, 20, 4, 9, pants);
+  fillRect(8, 29, 4, 3, shoes);
+  fillRect(12, 20, 4, 9, pants);
+  fillRect(12, 29, 4, 3, shoes);
+
+  fillRect(16, 48, 16, 16, pants);
+  fillRect(20, 48, 4, 4, pants);
+  fillRect(24, 48, 4, 4, shoes);
+  fillRect(16, 52, 4, 9, pants);
+  fillRect(16, 61, 4, 3, shoes);
+  fillRect(20, 52, 4, 9, pants);
+  fillRect(20, 61, 4, 3, shoes);
+  fillRect(24, 52, 4, 9, pants);
+  fillRect(24, 61, 4, 3, shoes);
+  fillRect(28, 52, 4, 9, pants);
+  fillRect(28, 61, 4, 3, shoes);
+}
+
+function drawBlankSkin() {
+  dataCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
+}
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.onclick = () => {
+    const p = btn.dataset.preset;
+    if (p === 'steve') drawSteveSkin();
+    else if (p === 'alex') drawAlexSkin();
+    else drawBlankSkin();
+    state.model = p === 'alex' ? 'alex' : 'steve';
+    document.querySelectorAll('[data-model]').forEach(b => {
+      b.classList.toggle('active', b.dataset.model === state.model);
+    });
+    rebuild3DModel();
+    pushHistory();
+    redrawAll();
+    updatePreview();
+    showToast('Пресет: ' + btn.textContent);
+  };
+});
+
+/* =========================================================
+   14. МОДЕЛЬ / СЛОЙ / ТУЛБАР
+   ========================================================= */
+document.querySelectorAll('[data-model]').forEach(el => {
+  el.onclick = () => {
+    state.model = el.dataset.model;
+    document.querySelectorAll('[data-model]').forEach(b => b.classList.toggle('active', b === el));
+    rebuild3DModel();
+    updatePreview();
+  };
+});
+
+document.querySelectorAll('[data-layer]').forEach(el => {
+  el.onclick = () => {
+    state.layer = el.dataset.layer;
+    document.querySelectorAll('[data-layer]').forEach(b => b.classList.toggle('active', b === el));
+    updateLayer3DVisibility();
+    redrawAll();
+  };
+});
+
+/* =========================================================
+   15. ФАЙЛЫ / СОХРАНЕНИЕ / ЗАГРУЗКА
+   ========================================================= */
+const fileInput = document.getElementById('file-input');
+
+function loadImageFromURL(url, pushHist = true) {
+  const img = new Image();
+  img.onload = () => {
+    dataCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
+    if (img.width === 64 && img.height === 32) {
+      // Legacy 64×32 скин — копируем верхнюю половину
+      dataCtx.drawImage(img, 0, 0, 64, 32, 0, 0, 64, 32);
+      // Зеркалим руки/ноги в нижнюю половину
+      // Правая рука (40,16,16,16) -> левая рука (32,48)? В 64x32 правые конечности могут дублироваться
+      // Просто рисуем верх 64x32, остальное прозрачное — база будет видна в 3D
+    } else {
+      dataCtx.drawImage(img, 0, 0, SKIN_SIZE, SKIN_SIZE);
+    }
+    if (pushHist) pushHistory();
+    redrawAll();
+    updatePreview();
+    showToast('Скин загружен');
+  };
+  img.onerror = () => showToast('Не удалось загрузить изображение');
+  img.src = url;
+}
+
+fileInput.onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => loadImageFromURL(ev.target.result);
+  reader.readAsDataURL(file);
+  fileInput.value = '';
+};
+
+document.getElementById('save-png').onclick = () => {
+  try { localStorage.setItem('mc_skin_editor_v2', dataCanvas.toDataURL('image/png')); } catch (e) {}
   const a = document.createElement('a');
   a.download = 'skin.png';
   a.href = dataCanvas.toDataURL('image/png');
   a.click();
-  showToast('PNG скачан. В игре: Esc → Настройки → Скин');
+  showToast('PNG скачан');
 };
-document.getElementById('file-input').onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      dataCtx.clearRect(0, 0, 64, 64);
-      dataCtx.drawImage(img, 0, 0, 64, 64);
-      redrawAll(); updatePreview(); saveHistory();
-      showToast('Скин загружен');
-    };
-    img.src = ev.target.result;
-  };
-  r.readAsDataURL(f);
-  e.target.value = '';
-};
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => t.classList.remove('show'), 2000);
-}
 
-/* =========================================================
-   10. ПРЕСЕТЫ
-   ========================================================= */
-document.querySelectorAll('.preset').forEach(btn => {
-  btn.onclick = () => {
-    const w = btn.dataset.preset;
-    if (w === 'blank') {
-      dataCtx.fillStyle = '#3a3a3a';
-      dataCtx.fillRect(0, 0, 64, 64);
-      redrawAll(); updatePreview(); saveHistory();
-    } else if (w === 'guide') {
-      drawTemplate();
-    } else if (w === 'steve') {
-      drawSteve();
-    }
-  };
+document.getElementById('apply-game').onclick = () => {
+  try {
+    localStorage.setItem('mc_skin', dataCanvas.toDataURL('image/png'));
+    showToast('Скин сохранён в игру (обнови вкладку с игрой)');
+  } catch (e) {
+    showToast('Не удалось сохранить');
+  }
+};
+
+// Drag & Drop PNG на страницу
+document.addEventListener('dragover', e => { e.preventDefault(); });
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f && f.type === 'image/png') {
+    const r = new FileReader();
+    r.onload = ev => loadImageFromURL(ev.target.result);
+    r.readAsDataURL(f);
+  }
 });
-function drawTemplate() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, 64, 64);
-  // Голова
-  g.fillStyle = '#d8a878'; g.fillRect(0, 0, 32, 16);
-  g.fillStyle = '#3a2a1a';
-  g.fillRect(0, 8, 8, 8);    // правый бок
-  g.fillRect(16, 8, 8, 8);   // левый бок
-  g.fillRect(24, 8, 8, 8);   // зад
-  g.fillRect(8, 0, 8, 8);    // верх
-  g.fillStyle = '#d8a878'; g.fillRect(8, 8, 8, 8); // лицо
-  // Тело
-  g.fillStyle = '#5ab8d8'; g.fillRect(16, 16, 24, 16);
-  // Руки
-  g.fillStyle = '#5ab8d8'; g.fillRect(40, 16, 16, 4); g.fillRect(32, 48, 16, 4);
-  g.fillStyle = '#d8a878'; g.fillRect(40, 20, 16, 12); g.fillRect(32, 52, 16, 12);
-  // Ноги
-  g.fillStyle = '#3a3ab8'; g.fillRect(0, 16, 16, 16); g.fillRect(16, 48, 16, 16);
-  dataCtx.clearRect(0, 0, 64, 64);
-  dataCtx.drawImage(c, 0, 0);
-  redrawAll(); updatePreview(); saveHistory();
-}
-function drawSteve() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, 64, 64);
-  // Голова
-  g.fillStyle = '#d8a878'; g.fillRect(8, 8, 8, 8);
-  g.fillStyle = '#fff'; g.fillRect(9, 12, 2, 1); g.fillRect(13, 12, 2, 1);
-  g.fillStyle = '#3a5ab8'; g.fillRect(10, 12, 1, 1); g.fillRect(14, 12, 1, 1);
-  g.fillStyle = '#8a4a3a'; g.fillRect(10, 14, 4, 1);
-  g.fillStyle = '#3a2a1a';
-  g.fillRect(8, 0, 8, 8); g.fillRect(0, 8, 8, 8); g.fillRect(16, 8, 8, 8); g.fillRect(24, 8, 8, 8);
-  g.fillStyle = '#d8a878'; g.fillRect(0, 11, 8, 5); g.fillRect(16, 11, 8, 5); g.fillRect(16, 0, 8, 8);
-  // Тело/руки/ноги
-  g.fillStyle = '#5ab8d8'; g.fillRect(16, 16, 24, 16);
-  g.fillRect(40, 16, 16, 4); g.fillRect(32, 48, 16, 4);
-  g.fillStyle = '#d8a878'; g.fillRect(40, 20, 16, 12); g.fillRect(32, 52, 16, 12);
-  g.fillStyle = '#3a3ab8'; g.fillRect(0, 16, 16, 16); g.fillRect(16, 48, 16, 16);
-  dataCtx.clearRect(0, 0, 64, 64);
-  dataCtx.drawImage(c, 0, 0);
-  redrawAll(); updatePreview(); saveHistory();
-}
+
+// Автосохранение
+setInterval(() => {
+  try { localStorage.setItem('mc_skin_editor_v2', dataCanvas.toDataURL('image/png')); } catch (e) {}
+}, 5000);
 
 /* =========================================================
-   11. ГОРЯЧИЕ КЛАВИШИ
+   16. ГОРЯЧИЕ КЛАВИШИ
    ========================================================= */
-addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
   if (e.ctrlKey && e.code === 'KeyZ') {
     e.preventDefault();
-    e.shiftKey ? redo() : undo();
+    if (e.shiftKey) redo(); else undo();
   } else if (e.ctrlKey && e.code === 'KeyY') {
-    e.preventDefault(); redo();
+    e.preventDefault();
+    redo();
   } else if (e.code === 'KeyB') setTool('pencil');
   else if (e.code === 'KeyE') setTool('eraser');
   else if (e.code === 'KeyG') setTool('fill');
@@ -751,36 +1816,40 @@ addEventListener('keydown', e => {
 });
 
 /* =========================================================
-   12. СТАРТ
+   17. ИНИЦИАЛИЗАЦИЯ
    ========================================================= */
-try {
-  const last = localStorage.getItem('mc_skin_editor_auto');
-  if (last) {
-    const img = new Image();
-    img.onload = () => {
-      dataCtx.clearRect(0, 0, 64, 64);
-      dataCtx.drawImage(img, 0, 0, 64, 64);
-      redrawAll(); updatePreview(); saveHistory();
-    };
-    img.src = last;
+function initEditor() {
+  // Цвет по умолчанию
+  setColorHex('#5ea03c');
+  drawSVGradient();
+  renderRecent();
+
+  // Загрузка сохранённого или старт со Стива
+  let saved = null;
+  try { saved = localStorage.getItem('mc_skin_editor_v2'); } catch (e) {}
+  if (saved) {
+    loadImageFromURL(saved, false);
+    // Начальная история после загрузки
+    setTimeout(() => {
+      state.history = [];
+      state.historyIndex = -1;
+      pushHistory();
+    }, 80);
   } else {
-    dataCtx.fillStyle = '#3a3a3a';
-    dataCtx.fillRect(0, 0, 64, 64);
-    redrawAll(); updatePreview(); saveHistory();
+    drawSteveSkin();
+    pushHistory();
+    redrawAll();
+    updatePreview();
   }
-} catch(e) {
-  dataCtx.fillStyle = '#3a3a3a';
-  dataCtx.fillRect(0, 0, 64, 64);
-  redrawAll(); updatePreview(); saveHistory();
+
+  setTool('pencil');
+  setZoom(512);
+  rebuild3DModel();
+  updateLayer3DVisibility();
+  resizePreview();
 }
 
-// Автосохранение каждые 5 сек
-setInterval(() => {
-  try { localStorage.setItem('mc_skin_editor_auto', dataCanvas.toDataURL()); } catch(e){}
-}, 5000);
-
-setTool('pencil');
-setTimeout(resizePreview, 120);
+initEditor();
 </script>
 </body>
 </html>

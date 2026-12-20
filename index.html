@@ -931,11 +931,89 @@ function buildChunkMesh(ch){
   ch.dirty=false;
   ch.hasMesh=true;
 }
+/* =========================================================
+   5.5. МОДЕЛЬ ИГРОКА ДЛЯ 3-ГО ЛИЦА
+   ========================================================= */
+function buildPlayerModel() {
+  const g = new THREE.Group();
+  const legs = [];
 
+  // Цвета по умолчанию (если скина нет)
+  const skinColor = 0xd8a878;
+  const shirtColor = 0x3a8ab8;
+  const pantsColor = 0x3a3ab8;
+
+  // Материал со скином (если скин загружен)
+  let mat = null;
+  if (typeof MP !== 'undefined' && MP.clientSkin) {
+    mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  }
+
+  const useSkin = !!mat;
+
+  // Голова
+  const head = new THREE.Mesh(
+    useSkin ? makeSkinnedBox(0.5, 0.5, 0.5, 0, 0) : new THREE.BoxGeometry(0.5, 0.5, 0.5),
+    useSkin ? mat : new THREE.MeshLambertMaterial({ color: skinColor })
+  );
+  head.position.y = 1.55;
+  g.add(head);
+
+  // Тело
+  const body = new THREE.Mesh(
+    useSkin ? makeSkinnedBox(0.5, 0.7, 0.3, 16, 16) : new THREE.BoxGeometry(0.5, 0.7, 0.3),
+    useSkin ? mat : new THREE.MeshLambertMaterial({ color: shirtColor })
+  );
+  body.position.y = 1.0;
+  g.add(body);
+
+  // Руки
+  for (let side = -1; side <= 1; side += 2) {
+    const arm = new THREE.Mesh(
+      useSkin ? makeSkinnedBox(0.15, 0.55, 0.15, side === 1 ? 40 : 32, side === 1 ? 16 : 48)
+              : new THREE.BoxGeometry(0.15, 0.55, 0.15),
+      useSkin ? mat : new THREE.MeshLambertMaterial({ color: skinColor })
+    );
+    arm.position.set(side * 0.325, 1.15, 0);
+    g.add(arm);
+  }
+
+  // Ноги
+  for (let side = -1; side <= 1; side += 2) {
+    const leg = new THREE.Mesh(
+      useSkin ? makeSkinnedBox(0.18, 0.65, 0.18, side === 1 ? 0 : 16, side === 1 ? 16 : 48)
+              : new THREE.BoxGeometry(0.18, 0.65, 0.18),
+      useSkin ? mat : new THREE.MeshLambertMaterial({ color: pantsColor })
+    );
+    leg.position.set(side * 0.15, 0.66, 0);
+    g.add(leg);
+    legs.push(leg);
+  }
+
+  // Если есть скин — применить текстуру
+  if (useSkin && typeof applySkinTexture === 'function') {
+    applySkinTexture(mat, MP.clientSkin);
+  }
+
+  return { group: g, legs, material: mat };
+}
+
+function updatePlayerModel3P() {
+  if (!playerModel3P) return;
+  // Позиция = позиция игрока (ноги на земле)
+  playerModel3P.group.position.set(player.pos.x, player.pos.y, player.pos.z);
+  // Поворот = yaw игрока
+  playerModel3P.group.rotation.y = player.yaw;
+}
 /* =========================================================
    6. ИГРОК
    ========================================================= */
 const PR=0.3, PH=1.8, EYE=1.62;
+let cameraMode = 0; // 0 = 1-е лицо, 1 = 3-е сзади, 2 = 3-е спереди
+let thirdPersonDistance = 4.0;
+let thirdPersonPitch = 0;
+let thirdPersonYaw = 0;
+let playerModel3P = null; // модель игрока для 3-го лица
 const GRAV=26, JUMP=8.6;
 const player={
   pos:new THREE.Vector3(0,0,0),
@@ -2070,6 +2148,16 @@ setTimeout(()=>{
         try{localStorage.setItem('mc_skin',MP.clientSkin);}catch(e){}
         if(MP.connected) mpPublish(`mcweb/skin/${MP.clientId}`,{skin:MP.clientSkin});
         showToast('Скин загружен');
+                // Обновить модель 3-го лица
+        if(playerModel3P){
+          scene.remove(playerModel3P.group);
+          playerModel3P = null;
+        }
+        if(cameraMode !== 0){
+          const model = buildPlayerModel();
+          scene.add(model.group);
+          playerModel3P = model;
+        }
       };
       r.readAsDataURL(f);
     };
@@ -2153,6 +2241,24 @@ document.addEventListener('pointerlockchange',()=>{
 });
 
 document.addEventListener('keydown',e=>{
+  // F5 — переключение вида
+  if(e.code==='F5'){
+    e.preventDefault();
+    cameraMode = (cameraMode + 1) % 3;
+    // Создать модель игрока при первом переключении
+    if(!playerModel3P){
+      const model = buildPlayerModel();
+      scene.add(model.group);
+      playerModel3P = model;
+    }
+    // Показать/скрыть модель
+    playerModel3P.group.visible = (cameraMode !== 0);
+    // Сообщение
+    const names = ['1-е лицо', '3-е лицо (сзади)', '3-е лицо (спереди)'];
+    showToast(`👁 Вид: ${names[cameraMode]}`);
+    return;
+  }
+
   if(activeUI==='chat'){
     if(e.code==='Escape'){e.preventDefault();closeChat();return;}
     if(e.code==='Enter'){e.preventDefault();sendChat();return;}
@@ -2569,9 +2675,47 @@ function updatePlayer(dt){
     damagePlayer(4);
   }
 }
-function updateCamera(){
-  camera.position.set(player.pos.x,player.pos.y+EYE,player.pos.z);
-  camera.rotation.set(player.pitch,player.yaw,0);
+function updateCamera() {
+  if (cameraMode === 0) {
+    // 1-е лицо
+    camera.position.set(player.pos.x, player.pos.y + EYE, player.pos.z);
+    camera.rotation.set(player.pitch, player.yaw, 0);
+    return;
+  }
+
+  // 3-е лицо: камера позади/спереди игрока
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+
+  // Направление "назад" от игрока (или вперёд для mode 2)
+  const backDir = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+  if (cameraMode === 2) backDir.negate(); // спереди
+
+  // Подъём камеры по pitch
+  const pitchOffset = Math.sin(player.pitch) * thirdPersonDistance * 0.6;
+  const targetPos = new THREE.Vector3(
+    player.pos.x - backDir.x * thirdPersonDistance,
+    player.pos.y + EYE + pitchOffset,
+    player.pos.z - backDir.z * thirdPersonDistance
+  );
+
+  // Простая проверка: если камера в блоке — придвинуть
+  const steps = 20;
+  const start = new THREE.Vector3(player.pos.x, player.pos.y + EYE, player.pos.z);
+  const end = targetPos.clone();
+  let safePos = end.clone();
+
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const p = start.clone().lerp(end, t);
+    if (getBlockSolid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))) {
+      safePos = start.clone().lerp(end, Math.max(0.1, t - 1 / steps));
+      break;
+    }
+  }
+
+  camera.position.copy(safePos);
+  camera.lookAt(player.pos.x, player.pos.y + EYE, player.pos.z);
 }
 
 /* =========================================================
@@ -2720,6 +2864,7 @@ function loop(){
   if(dt>0.1) dt=0.1;
   currentFrame++;
   if(locked) updatePlayer(dt);
+  updatePlayerModel3P();
   updateCamera();
   if(locked) updateMining(dt);
   updateDayNight(dt);
