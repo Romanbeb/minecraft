@@ -4609,7 +4609,7 @@ function requestLock() { renderer.domElement.requestPointerLock?.(); }
 overlay.addEventListener('click', e => {
   if (e.target.id === 'overlay-settings') return;
   ensureAudio();
-  requestLock();
+  ensureAudio(); requestLock(); locked = true; overlay.style.display = 'none';
 });
 renderer.domElement.addEventListener('click', () => {
   ensureAudio();
